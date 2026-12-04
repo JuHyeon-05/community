@@ -424,6 +424,15 @@ body{background:#faf8f1;color:var(--ink)}
 #wa-proto .origin-step p{overflow:hidden;margin:2px 0 0;color:#95866c;font-size:11px;line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1050px){#wa-proto .origin-sequence{margin:14px 0 42px}.origin-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){#wa-proto .origin-sequence{padding:17px;margin:12px 0 35px}.sequence-heading{display:block}.sequence-end{display:block;margin-top:7px}.origin-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.origin-step{padding:9px 8px;grid-template-columns:34px 1fr;column-gap:8px}.origin-token{width:32px;height:32px;font-size:16px}.origin-step strong{font-size:12px}.origin-step p{font-size:10px}}
+
+#wa-proto .home-hero .hero-copy{min-width:0}
+#wa-proto .home-hero .intro{width:100%;max-width:100%}
+@media(min-width:761px) and (max-width:1050px){
+ #wa-proto .home-hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:12px;padding:30px}
+ #wa-proto .hero-art{width:100%;min-width:0}
+ #wa-proto .hero-art svg{width:100%;right:0;bottom:-5%}
+ #wa-proto .home-hero .intro{width:100%;max-width:100%}
+}
 </style></head><body><div id="wa-proto" class="w-full">
   
   <header class="top">
@@ -463,7 +472,7 @@ const md=window.markdownit({html:false,breaks:true,linkify:false});
    const characterCards=chars.slice(0,4).map((c)=>'<button class="person-card" data-char="'+chars.indexOf(c)+'"><span class="person-portrait"><span>'+c[3]+'</span><i aria-hidden="true">✧</i></span><span class="person-copy"><strong>'+c[0]+'</strong><small>'+c[1]+'</small></span></button>').join('');
    content.innerHTML=
     '<div class="home-intro"><span class="eyebrow">THE FIRST LIGHT · THE FOUR KINGDOMS</span><span class="home-date">창조신의 첫 광명에서 시작된 이야기</span></div>'+
-    '<section class="hero home-hero"><div class="hero-copy"><span class="hero-kicker"><i></i> MYTH OF ORIGIN</span><h1>태초의 빛,<br><em>일곱 신의 맹세.</em></h1><p class="intro">창조신의 첫 눈물은 바다가 되고, 마지막 광명은 일곱 신에게 이어졌습니다. 그들의 맹세와 네 나라의 이야기를 따라가 보세요.</p><div class="hero-actions">'+button('세계관 살펴보기','world','btn dark')+button('인물 도감 보기','characters','btn light')+'</div><div class="hero-footnote"><span>✦</span> 처음이라면 「세계의 기원」부터 읽어 보세요.</div></div><div class="hero-art">'+heroArt+'<span class="art-label">THE PRIMORDIAL LIGHT<br><small>창세 기록 · 제0장</small></span><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span></div><span class="hero-index">GENESIS <i>0 /</i> 7</span></section>'+
+    '<section class="hero home-hero"><div class="hero-copy"><span class="hero-kicker"><i></i> MYTH OF ORIGIN</span><h1>태초의 빛,<br><em>일곱 신의 맹세.</em></h1><p class="intro">창조신의 눈물은 바다가 되고, 마지막 광명에서 일곱 신이 태어났습니다. 그들의 맹세로 네 나라가 세워집니다.</p><div class="hero-actions">'+button('세계관 살펴보기','world','btn dark')+button('인물 도감 보기','characters','btn light')+'</div><div class="hero-footnote"><span>✦</span> 처음이라면 「세계의 기원」부터 읽어 보세요.</div></div><div class="hero-art">'+heroArt+'<span class="art-label">THE PRIMORDIAL LIGHT<br><small>창세 기록 · 제0장</small></span><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span></div><span class="hero-index">GENESIS <i>0 /</i> 7</span></section>'+
     '<section class="home-stats"><div><small>WORLD RECORDS</small><strong>'+worlds.length.toString().padStart(2,'0')+'</strong><span>세계관 문서</span></div><div><small>CHARACTER INDEX</small><strong>'+chars.length.toString().padStart(2,'0')+'</strong><span>인물 기록</span></div><div><small>ARCHIVE LOGS</small><strong>'+archives.length.toString().padStart(2,'0')+'</strong><span>사건과 자료</span></div><p>공허에서 태어나<br>네 나라로 이어진 세계입니다.</p></section>'+
     '<section class="origin-sequence"><div class="sequence-heading"><div><span class="eyebrow">A WORLD CREATED FROM NOTHING</span><h3>태초의 창세, 그리고 일곱 신</h3></div><span class="sequence-end">맹세의 날 이후 네 나라가 세워졌습니다.</span></div><div class="origin-steps"><div class="origin-step"><span class="origin-token">∅</span><small>01 · VOID</small><strong>무와 광명</strong><p>공허 속 창조신의 탄생</p></div><div class="origin-step"><span class="origin-token">☼</span><small>02 · TEAR</small><strong>눈물은 바다로</strong><p>첫 눈물이 생명의 고향이 되다</p></div><div class="origin-step"><span class="origin-token">✧</span><small>03 · BREATH</small><strong>숨결과 기류</strong><p>대지와 바람, 태양이 태어나다</p></div><div class="origin-step"><span class="origin-token">❋</span><small>04 · LIFE</small><strong>생명과 진화</strong><p>축복을 받은 최초의 인간</p></div><div class="origin-step"><span class="origin-token">♔</span><small>05 · OATH</small><strong>일곱 신의 맹세</strong><p>전쟁 뒤 다시 세운 약속</p></div></div></section>'+
     '<div class="home-section-heading"><div><span class="eyebrow">THE CREATION MYTH</span><h2>태초의 빛에서 맹세의 날까지</h2></div><span class="heading-note">바다와 대지, 신들의 흔적을 따라가 보세요</span></div>'+
