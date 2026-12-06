@@ -5,7 +5,8 @@ function readArchivePhoto_(book, id) {
   const row = Number(match[1]);
   const sheet = book.getSheetByName('공개 이미지');
   if (!sheet || row < 2 || row > sheet.getLastRow()) return {};
-  const [storedId, count, ...chunks] = sheet.getRange(row, 1, 1, 17).getValues()[0];
-  if (storedId !== id || !Number.isInteger(count) || count < 1 || count > 15) return {};
-  return {webp: chunks.slice(0, count).map(chunk => String(chunk).slice(1)).join('')};
+  const [storedId, count] = sheet.getRange(row, 1, 1, 2).getValues()[0];
+  if (storedId !== id || !Number.isInteger(count) || count < 1 || count > 40 || count+2 > sheet.getMaxColumns()) return {};
+  const chunks=sheet.getRange(row, 3, 1, count).getValues()[0];
+  return {webp: chunks.map(chunk => String(chunk).slice(1)).join('')};
 }

@@ -9,7 +9,7 @@ function changeRecord(key, id, action, before, fields, delta) {
   if (action !== 'delete') {
     if (!Array.isArray(fields) || fields.length !== columns.length-1 ||
         fields.some(v => typeof v !== 'string' || v.length > 30000) ||
-        requiredFields[key].some(i => !fields[i].trim())) throw new Error('필수 항목과 글 길이를 확인해 주세요.');
+        (key === 'characters' ? [0,1,3] : requiredFields[key]).some(i => !fields[i].trim())) throw new Error('필수 항목과 글 길이를 확인해 주세요.');
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);

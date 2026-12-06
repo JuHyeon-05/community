@@ -120,3 +120,8 @@
 /* 창세 삽화의 형태는 유지하고 본문보다 채도를 낮춥니다. */
 .hero-art svg { filter: saturate(.35); }
 .hero h1 { font-style: normal; font-weight: 500; }
+.profilebox dt { font-weight: 600; }
+.profilebox dd { min-width: 0; overflow-wrap: anywhere; }
+.profilebox dd > :first-child { margin-top: 0; }
+.profilebox dd > :last-child { margin-bottom: 0; }
+.profile-body hr { margin-block: var(--space-4); }

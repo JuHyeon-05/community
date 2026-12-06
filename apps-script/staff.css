@@ -45,3 +45,11 @@
   .heading .button, .editor-head .button { min-height: 40px; padding-inline: var(--space-2); }
   .record-actions { flex-shrink: 1; }
 }
+.staff-banner { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); background: var(--ivory-deep); }
+.staff-banner p { margin-top: var(--space-1); }
+.staff-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.staff-nav button { padding: 6px 2px; border: 0; border-bottom: 1px solid transparent; background: transparent; }
+.staff-nav button:hover, .staff-nav button[aria-current] { border-bottom-color: var(--gold); color: var(--gold-deep); }
+.character-summary { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); }
+.character-summary dd { margin: 0; min-width: 0; }
+.character-summary dd .md > :last-child { margin-bottom: 0; }

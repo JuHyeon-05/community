@@ -14,11 +14,46 @@ function mediaReference(kind) {
 }
 function withPhotoFields(fields) {
   if (current.key === 'characters') {
-    const refs = Object.entries(photoSlots).filter(([, src]) => src)
-      .map(([kind, src]) => '[' + mediaReference(kind) + ']: <' + src + '>');
-    if (refs.length) fields[4] = [fields[4].trimEnd(), refs.join('\n')].filter(Boolean).join('\n\n');
+    const info = Object.fromEntries(characterProfile.details.slice(0,3).map(([,key])=>[key,$('profile-'+key).value.trim()]));
+    characterProfile.write(fields,info,photoSlots);
   }
   return fields;
+}
+function characterEditorFields() {
+  const info=characterProfile.read(current.record?.fields);
+  const body=$('field-7');
+  body.value=info.body;
+  for (const [label,key] of characterProfile.details.slice(0,3)) {
+    const wrap=document.createElement('div');
+    wrap.className='field';
+    const heading=document.createElement('label');
+    const input=document.createElement('input');
+    input.id='profile-'+key;
+    input.maxLength=120;
+    input.value=info[key];
+    heading.htmlFor=input.id;
+    heading.textContent=label;
+    wrap.append(heading,input);
+    $('field-5').parentElement.before(wrap);
+  }
+}
+function characterPreview(fields) {
+  const profile=characterProfile.read(fields);
+  const wrapper=document.createElement('div');
+  const info=document.createElement('dl');
+  info.className='character-summary';
+  for (const [label,key] of characterProfile.details) {
+    if (!profile[key]) continue;
+    const term=document.createElement('dt');
+    const value=document.createElement('dd');
+    term.textContent=label;
+    value.append(markdownBox(profile[key]));
+    info.append(term,value);
+  }
+  if (profile.intro) wrapper.append(markdownBox(profile.intro));
+  if (info.children.length) wrapper.append(info);
+  if (profile.body) wrapper.append(markdownBox(profile.body));
+  return wrapper;
 }
 function showPhoto(img, src) {
   const id = archiveMedia.key(src);
@@ -34,11 +69,11 @@ function drawPhotoPreview() {
   archiveMedia.observe($('editor-page'));
 }
 async function resizePhoto(file, kind) {
-  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 16 * 1024 * 1024)
-    throw Error('16MB 이하의 PNG, JPG, WebP 파일을 선택해 주세요.');
+  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 32 * 1024 * 1024)
+    throw Error('32MB 이하의 PNG, JPG, WebP 파일을 선택해 주세요.');
   const bitmap = await createImageBitmap(file);
   try {
-    const limit = kind === 'portrait' ? 640 : 1800;
+    const limit = kind === 'portrait' ? 900 : 2600;
     let scale = Math.min(1,limit / Math.max(bitmap.width,bitmap.height));
     const canvas = document.createElement('canvas');
     for (let attempt=0; attempt<6; attempt++) {
@@ -47,7 +82,7 @@ async function resizePhoto(file, kind) {
       canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
       const url = canvas.toDataURL('image/webp',0.85);
       if (!url.startsWith('data:image/webp;base64,')) throw Error('이 브라우저에서 WebP 변환을 지원하지 않습니다.');
-      if (url.length - url.indexOf(',') - 1 <= 600000) return url;
+      if (url.length - url.indexOf(',') - 1 <= 1600000) return url;
       scale *= 0.8;
     }
     throw Error('사진을 축소한 뒤 다시 선택해 주세요.');
@@ -60,17 +95,11 @@ function buildPhotoTools() {
   const legend=document.createElement('legend');
   legend.textContent='사진';
   box.append(legend);
-  const appearance=$('field-4');
-  if (current.key==='characters') {
-    appearance.value=appearance.value.replace(/^ {0,3}\[(프로필 사진|전신 사진)\]:[ \t]*<([^<>\s]+)>[ \t]*$/gm, (_,name,url)=>{
-      photoSlots[name==='프로필 사진'?'portrait':'fullBody']=url;
-      return '';
-    }).trimEnd();
-  }
+  if (current.key==='characters') photoSlots=characterProfile.read(current.record?.fields).images;
   const status=document.createElement('p');
   status.setAttribute('role','status');
-  status.textContent='PNG, JPG, WebP · 글을 저장하면 공개됩니다.';
-  const kinds=current.key==='characters'?['portrait','fullBody','body']:['body'];
+  status.textContent='PNG, JPG, WebP · 원본 최대 32MB · 글을 저장하면 공개됩니다.';
+  const kinds=current.key==='characters'?['portrait','fullBody']:['body'];
   for (const kind of kinds) {
     const row=document.createElement('div');row.className='photo-row';
     const label=document.createElement('label');
@@ -149,3 +178,22 @@ function applyRecordChange(result) {
   if(index<0)list.push(record);else list[index]=record;
   if(result.key==='notice')list.sort((a,b)=>b.fields[2].localeCompare(a.fields[2]));
 }
+
+// 공개 홈페이지와 같은 메뉴 순서로 운영진의 글 목록을 엽니다.
+const staffNavigation=document.querySelector('.staff-nav');
+function syncStaffNavigation() {
+  for (const button of staffNavigation.querySelectorAll('button')) {
+    if (button.dataset.section===activeKey) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+}
+staffNavigation.addEventListener('click',event=>{
+  const button=event.target.closest('[data-section]');
+  if (!button || !data || savingEditor || photoWork) return;
+  if (dirty && !$('editor-page').hidden && !confirm('작성 중인 내용이 있습니다. 저장하지 않고 나갈까요?')) return;
+  $('section').value=button.dataset.section;
+  $('section').dispatchEvent(new Event('change'));
+  showList('');
+});
+$('section').addEventListener('change',syncStaffNavigation);
+syncStaffNavigation();

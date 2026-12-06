@@ -1,8 +1,8 @@
 // 운영진 편집 프로젝트에서 사용합니다. 행 번호와 UUID를 함께 확인해 사진을 조회합니다.
 function uploadArchivePhoto(webp) {
   const book = authorized_();
-  if (typeof webp !== 'string' || webp.length > 600000 || !/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(webp)) {
-    throw new Error('사진을 다시 선택해 주세요. 최대 저장 크기는 450KB입니다.');
+  if (typeof webp !== 'string' || webp.length > 1600000 || !/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(webp)) {
+    throw new Error('사진을 다시 선택해 주세요. 최대 저장 크기는 1.2MB입니다.');
   }
   const bytes = Utilities.base64Decode(webp);
   const tag = (start, length) => String.fromCharCode(...bytes.slice(start, start + length));
@@ -21,6 +21,8 @@ function uploadArchivePhoto(webp) {
     const row = sheet.getLastRow() + 1;
     const id = row + '-' + Utilities.getUuid();
     const values = [id, chunks.length, ...chunks];
+    const columns=sheet.getMaxColumns();
+    if (values.length > columns) sheet.insertColumnsAfter(columns, values.length-columns);
     sheet.getRange(row, 1, 1, values.length).setValues([values]);
     SpreadsheetApp.flush();
     return 'archive-photo/' + id;
