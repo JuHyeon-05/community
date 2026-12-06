@@ -52,6 +52,7 @@
 .doc { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
 .doc > button { flex: 1; min-width: 0; background: transparent; border: 0; text-align: left; overflow-wrap: anywhere; }
 .doc > button small { display: block; }
+.doc > button[data-action^="notice-"] small { margin-block-end: 4px; }
 .doc > button p { font: var(--caption); }
 .chars { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .char { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); }
