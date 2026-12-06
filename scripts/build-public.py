@@ -40,4 +40,5 @@ for section, size in sizes.items():
             snapshot[section].append({"id":row["id"], "fields":fields})
 # 오래된 정적 파일을 API의 최신 응답으로 오인하지 않도록 버전은 따로 저장하지 않는다.
 (out / "public-data.json").write_text(json.dumps({"generatedAt":int(time.time()*1000),"records":snapshot}, ensure_ascii=False))
-(out / "index.html").write_text(html.replace("const hasSnapshot=false;", "const hasSnapshot=true;"))
+if any(snapshot.values()):
+    (out / "index.html").write_text(html.replace("const hasSnapshot=false;", "const hasSnapshot=true;"))
