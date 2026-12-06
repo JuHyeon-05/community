@@ -6,7 +6,6 @@
 .nav button { background: transparent; border: 0; border-bottom: 1px solid transparent; min-height: var(--control-small); padding: 4px 2px; white-space: nowrap; }
 .nav button:hover, .nav button.active { border-bottom-color: var(--gold); color: var(--gold-deep); }
 .home-intro, .subsection-heading { display: flex; justify-content: space-between; align-items: end; gap: var(--space-2); border-bottom: 1px solid var(--line); padding-bottom: var(--space-2); }
-.home-date { color: var(--gold-deep); font: var(--caption); }
 .home-hero { align-items: center; padding-block: var(--space-4); }
 .hero-copy { grid-column: span 7; }
 .hero-art { grid-column: span 5; background: var(--ivory-deep); width: min(100%, 360px); justify-self: end; }
@@ -16,7 +15,6 @@
 .hero h1 em { color: var(--gold-deep); font-style: inherit; }
 .hero .intro { max-width: 34rem; font: var(--body-large); margin-block: var(--space-3); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.hero-footnote { margin-top: var(--space-2); font: var(--caption); color: var(--gold-deep); }
 .home-stats, .world-cards, .people-grid, .quick, .chars { display: grid; gap: var(--gutter); }
 .home-stats { grid-template-columns: repeat(4,minmax(0,1fr)); border-block: 1px solid var(--line); padding-block: var(--space-3); align-items: center; }
 .home-stats strong { display: block; font: var(--h2); }
@@ -92,7 +90,6 @@
 }
 @media (max-width: 640px) {
   .staff-link { padding-inline: 8px; }
-  .home-date { display: none; }
   .content { padding-block: var(--space-3) var(--space-6); }
   .hero h1 { font: 500 clamp(28px,8vw,34px)/1.25 var(--font); }
   .hero-actions .btn { padding-inline: var(--space-2); }
@@ -123,7 +120,6 @@
 /* 왼쪽 열의 남는 높이에 배너를 두고 기존 홈 섹션 순서를 유지합니다. */
 .home-worlds { display: flex; flex-direction: column; min-width: 0; }
 .home-discovery .subsection-heading { align-items: center; min-height: 60px; }
-.home-discovery .subsection-heading .text-link { white-space: nowrap; }
 .world-card { align-content: start; }
 .notice-card-item { align-items: start; }
 .notice-card-item .badge { justify-self: start; }
