@@ -154,3 +154,11 @@
 .home-image-banner img:not([src]) { visibility: hidden; }
 @media (min-width: 641px) { .home-discovery .notice-card-item { grid-template-columns: 5.6em minmax(0,1fr) auto; } }
 @media (max-width: 640px) { .home-image-banner { flex: none; aspect-ratio: 5 / 1; } }
+
+/* 마크다운이 준비되는 동안 본문을 현재 본문 서체로 먼저 보여줍니다. */
+.md .markdown-pending, .profilebox .markdown-pending {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
