@@ -38,6 +38,7 @@ function changeRecord(key, id, action, before, fields, delta) {
     }
     invalidatePublicRecords_(book);
     SpreadsheetApp.flush();
-    return delta === true ? {key,id,action,fields} : records_(book);
+    const publication=requestPagesPublication_();
+    return delta === true ? {key,id,action,fields,publication} : records_(book);
   } finally {lock.releaseLock();}
 }

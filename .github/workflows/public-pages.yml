@@ -1,0 +1,29 @@
+name: 공개 사이트 배포
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+concurrency:
+  group: public-pages
+  cancel-in-progress: false
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    if: vars.PUBLIC_PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/build-public.py
+        env:
+          PUBLIC_STATIC_IDS: ${{ vars.PUBLIC_STATIC_IDS }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
