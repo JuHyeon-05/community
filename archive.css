@@ -45,6 +45,7 @@
 .quick button b { margin-left: auto; color: var(--gold-deep); }
 .content > :is(h1,.sectionhead) { margin-bottom: var(--space-2); }
 .sectionhead { border-bottom: 1px solid var(--line); padding-bottom: var(--space-3); }
+.notice-heading .eyebrow { margin-block-end: 4px; }
 .sectionhead p, .content > p { margin-top: var(--space-1); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-block: var(--space-3); }
 .filters button { min-height: var(--control-small); border: 1px solid var(--line); background: var(--ivory); }
