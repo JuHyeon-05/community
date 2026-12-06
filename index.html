@@ -28,6 +28,11 @@
 <script>
 (()=>{
 const md=window.markdownit({html:false,breaks:true,linkify:true});
+ md.renderer.rules.link_open=(tokens,index,options,env,renderer)=>{
+  tokens[index].attrSet('target','_blank');
+  tokens[index].attrSet('rel','noopener noreferrer');
+  return renderer.renderToken(tokens,index,options);
+ };
  archiveMedia.configureMarkdown(md);
  const root=document.getElementById('wa-proto');if(root.dataset.ready)return;root.dataset.ready='1';
  const content=root.querySelector('#wa-content');
