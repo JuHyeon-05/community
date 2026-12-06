@@ -12,7 +12,6 @@ permissions:
   id-token: write
 jobs:
   publish:
-    if: vars.PUBLIC_PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
