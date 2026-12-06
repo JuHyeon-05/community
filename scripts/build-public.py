@@ -22,7 +22,7 @@ for name in ["vendor", "apps-script"]:
 html = (out / "index.html").read_text()
 url = re.search(r"const endpoint='([^']+)'", html)[1]
 sizes = {"notice": 5, "world": 4, "archive": 4, "characters": 8}
-allowed = json.loads(os.environ.get("PUBLIC_STATIC_IDS") or "{}")
+allowed = json.loads(os.environ.get("PUBLIC_STATIC_IDS") or '{"notice":["0"]}')
 if not isinstance(allowed, dict) or any(k not in sizes or not isinstance(v,list) or
         not all(isinstance(i,str) for i in v) for k,v in allowed.items()):
     raise ValueError("정적 배포 허용 목록 형식을 확인하세요.")
