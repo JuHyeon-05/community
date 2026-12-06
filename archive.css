@@ -6,7 +6,7 @@
 .nav button { background: transparent; border: 0; border-bottom: 1px solid transparent; min-height: var(--control-small); padding: 4px 2px; white-space: nowrap; }
 .nav button:hover, .nav button.active { border-bottom-color: var(--gold); color: var(--gold-deep); }
 .home-intro, .subsection-heading, .sequence-heading { display: flex; justify-content: space-between; align-items: end; gap: var(--space-2); border-bottom: 1px solid var(--line); padding-bottom: var(--space-2); }
-.home-date, .heading-note, .sequence-end { color: var(--gold-deep); font: var(--caption); }
+.home-date, .sequence-end { color: var(--gold-deep); font: var(--caption); }
 .home-hero { align-items: center; padding-block: var(--space-4); }
 .hero-copy { grid-column: span 7; }
 .hero-art { grid-column: span 5; background: var(--ivory-deep); width: min(100%, 360px); justify-self: end; }
@@ -22,14 +22,12 @@
 .home-stats strong { display: block; font: var(--h2); }
 .home-stats :is(small,span) { display: block; }
 .home-stats small, .origin-step small { font: var(--overline); color: var(--gold-deep); }
-.origin-sequence, .home-discovery, .home-people { margin-top: var(--section-gap); }
+.origin-sequence, .home-people { margin-top: var(--section-gap); }
 .origin-steps { grid-template-columns: repeat(5,minmax(0,1fr)); margin-top: var(--space-3); }
 .origin-step { padding: var(--space-2); border: 1px solid var(--line); background: var(--ivory-deep); }
 .origin-step strong { display: block; }
 .origin-step p { font: var(--caption); margin-top: var(--space-1); }
 .origin-token, .quick-icon, .aside-symbol { color: var(--gold-deep); margin-right: var(--space-1); }
-.home-section-heading { margin: var(--section-gap) 0 var(--space-4); }
-.home-section-heading + .home-discovery { margin-top: 0; }
 .home-worlds { grid-column: span 8; }
 .home-aside { grid-column: span 4; }
 .world-cards, .quick { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -98,7 +96,7 @@
 }
 @media (max-width: 640px) {
   .staff-link { padding-inline: 8px; }
-  .home-date, .heading-note, .sequence-end { display: none; }
+  .home-date, .sequence-end { display: none; }
   .content { padding-block: var(--space-3) var(--space-6); }
   .hero h1 { font: 500 clamp(28px,8vw,34px)/1.25 var(--font); }
   .hero-actions .btn { padding-inline: var(--space-2); }
