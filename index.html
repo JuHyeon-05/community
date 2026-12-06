@@ -27,7 +27,7 @@
 <script src="./archive-order.js"></script>
 <script>
 (()=>{
-const md=window.markdownit({html:false,breaks:true,linkify:false});
+const md=window.markdownit({html:false,breaks:true,linkify:true});
  archiveMedia.configureMarkdown(md);
  const root=document.getElementById('wa-proto');if(root.dataset.ready)return;root.dataset.ready='1';
  const content=root.querySelector('#wa-content');
