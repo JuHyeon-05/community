@@ -73,7 +73,23 @@
 .profiletext { margin-top: var(--space-4); }
 .back { margin-bottom: var(--space-2); }
 .index-pages { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
-.reading { max-width: 864px; margin-inline: auto; background: var(--ivory); }
+.reading { min-width: 0; background: var(--ivory); }
+.reading-layout { display: grid; grid-template-columns: clamp(176px, 22%, 236px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.reading-sidebar { position: sticky; top: 80px; min-width: 0; background: var(--ivory); border: 1px solid var(--line); border-radius: var(--radius); }
+.reading-sidebar-label { padding: 10px var(--space-2); border-bottom: 1px solid var(--line); font-weight: 600; }
+.reading-links { list-style: none; margin: 0; padding: 4px 0; max-height: min(360px, calc(100dvh - 156px)); overflow-y: auto; overscroll-behavior-y: contain; }
+.reading-links a { display: block; padding: 7px var(--space-2); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.reading-links a:hover { background: var(--ivory-deep); }
+.reading-links a[aria-current="page"] { background: var(--ivory-deep); box-shadow: inset 2px 0 var(--gold-deep); color: var(--gold-deep); font-weight: 600; }
+.reading-links a:focus-visible { outline-offset: -3px; }
+.reading-select { display: none; }
+@media (max-width: 800px) {
+  .reading-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .reading-sidebar { position: static; border: 0; }
+  .reading-sidebar-label, .reading-links { display: none; }
+  .reading-select { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+  .reading-select select { width: 100%; min-width: 0; }
+}
 .reading h1, .profilegrid h1 { margin-block: var(--space-1) var(--space-2); }
 .line { margin-block: var(--space-3); }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); border-top: 1px solid var(--line); padding-block: var(--space-4); font: var(--caption); }

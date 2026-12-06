@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>세계관 아카이브</title><link rel="stylesheet" href="./design-system.css"><link rel="stylesheet" href="./archive.css?v=page-heading-spacing"></head><body><div id="wa-proto" class="w-full">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>세계관 아카이브</title><link rel="stylesheet" href="./design-system.css"><link rel="stylesheet" href="./archive.css?v=reading-sidebar"></head><body><div id="wa-proto" class="w-full">
   
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="#home" aria-label="THE ARCHIVE 홈으로">
@@ -131,6 +131,34 @@ const md=window.markdownit({html:false,breaks:true,linkify:true});
  const collections = {notice:notices, world:worlds, characters:chars, archive:archives};
  const sectionNames = {notice:'공지사항',world:'세계관',characters:'인물 도감',archive:'사건 연표'};
  let characterProfiles=[];
+ function readingSidebar(section, activeId){
+  const label=sectionNames[section]+' 글 목록';
+  const links=[], options=[];
+  records[section].forEach(({id},i)=>{
+   const title=collections[section][i][section==='notice'?1:0];
+   const href='#'+section+'/'+id;
+   const active=id===activeId;
+   links.push(`<li><a href="${href}"${active?' aria-current="page"':''}>${title}</a></li>`);
+   options.push(`<option value="${href}"${active?' selected':''}>${title}</option>`);
+  });
+  return `<nav class="reading-sidebar" aria-label="${label}" data-reading-section="${section}">
+   <p class="reading-sidebar-label">${label}</p>
+   <ul class="reading-links">${links.join('')}</ul>
+   <label class="reading-select">${label}<select data-reading-select>${options.join('')}</select></label>
+  </nav>`;
+ }
+
+ function keepReadingLinkVisible(scrollTop){
+  const list=content.querySelector('.reading-links');
+  const active=list?.querySelector('[aria-current="page"]');
+  if(!active || !list.clientHeight)return;
+  list.scrollTop=scrollTop;
+  const item=active.getBoundingClientRect();
+  const viewport=list.getBoundingClientRect();
+  if(item.top<viewport.top)list.scrollTop+=item.top-viewport.top;
+  else if(item.bottom>viewport.bottom)list.scrollTop+=item.bottom-viewport.bottom;
+ }
+
  function openRoute(resetPosition=true) {
   const [section,id] = location.hash.slice(1).split('/');
   const list = Object.hasOwn(collections,section) ? collections[section] : null;
@@ -141,13 +169,18 @@ const md=window.markdownit({html:false,breaks:true,linkify:true});
   currentSection=parent;
   page=parent;
   if(item && parent==='characters'){char=index; page='profile';}
+  const oldSidebar=content.querySelector('.reading-sidebar');
+  const sidebarScroll=oldSidebar?.dataset.readingSection===parent
+   ? oldSidebar.querySelector('.reading-links').scrollTop : 0;
   render();
   if(item && parent!=='characters'){
    const title=parent==='notice'?item[1]:item[0];
    const category=parent==='notice'?item[0]:item[1];
    const dateText=(parent==='notice'?'게시 ':'')+item[2]+(parent==='notice'&&records[parent][index].fields[4]?' · 수정 '+escapeText(records[parent][index].fields[4]):'');
    content.innerHTML=button('← '+sectionNames[parent]+' 목록',parent,'back')+
-    '<article class="reading panel"><div class="eyebrow">'+sectionNames[parent]+' / '+category+'</div><h1>'+title+'</h1><p>'+dateText+'</p><div class="line"></div><div class="md">'+md.render(records[parent][index].fields[3])+'</div></article>';
+    '<div class="reading-layout">'+readingSidebar(parent,id)+
+    '<article class="reading panel"><div class="eyebrow">'+sectionNames[parent]+' / '+category+'</div><h1>'+title+'</h1><p>'+dateText+'</p><div class="line"></div><div class="md">'+md.render(records[parent][index].fields[3])+'</div></article></div>';
+   keepReadingLinkVisible(sidebarScroll);
   }
   for(const btn of root.querySelectorAll('.nav button')){
    btn.classList.toggle('active',btn.dataset.page===parent);
@@ -158,6 +191,13 @@ const md=window.markdownit({html:false,breaks:true,linkify:true});
   if(resetPosition){window.scrollTo(0,0);content.focus({preventScroll:true});}
  }
  let currentSection='';
+ content.addEventListener('change',event=>{
+  if(event.target.matches('[data-reading-select]'))location.hash=event.target.value;
+ });
+ window.addEventListener('resize',()=>{
+  const list=content.querySelector('.reading-links');
+  if(list)keepReadingLinkVisible(list.scrollTop);
+ });
  root.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.dataset.page)navigate(b.dataset.page);
