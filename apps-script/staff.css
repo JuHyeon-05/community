@@ -58,3 +58,11 @@
   .staff-nav { width: 100%; order: 3; justify-content: space-between; }
   .staff-nav button { font-size: 13px; }
 }
+
+.home-banner-settings { padding: var(--space-2); margin-block: var(--space-2); }
+.home-banner-settings summary { cursor: pointer; color: var(--gold-deep); font-weight: 600; }
+.home-banner-settings form { margin-block-start: var(--space-2); }
+.home-banner-settings fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.home-banner-settings input[type=file] { width: auto; max-width: 100%; }
+.home-banner-preview img { display: block; width: min(100%, 680px); aspect-ratio: 5 / 1; object-fit: cover; margin-bottom: var(--space-2); }
+.home-banner-preview img:not([src]) { visibility: hidden; }

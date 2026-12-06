@@ -125,3 +125,24 @@
 .profilebox dd > :first-child { margin-top: 0; }
 .profilebox dd > :last-child { margin-bottom: 0; }
 .profile-body hr { margin-block: var(--space-4); }
+
+/* 왼쪽 열의 남는 높이에 배너를 두고 기존 홈 섹션 순서를 유지합니다. */
+.home-worlds { display: flex; flex-direction: column; min-width: 0; }
+.home-discovery .subsection-heading { align-items: center; min-height: 60px; }
+.home-discovery .subsection-heading .text-link { white-space: nowrap; }
+.world-card { align-content: start; }
+.notice-card-item { align-items: start; }
+.notice-card-item .badge { justify-self: start; }
+.home-image-banner {
+  position: relative;
+  margin-block-start: var(--space-3);
+  flex: 1;
+  min-height: 80px;
+  background: var(--ivory-deep);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.home-image-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.home-image-banner img:not([src]) { visibility: hidden; }
+@media (min-width: 641px) { .home-discovery .notice-card-item { grid-template-columns: 5.6em minmax(0,1fr) auto; } }
+@media (max-width: 640px) { .home-image-banner { flex: none; aspect-ratio: 5 / 1; } }
