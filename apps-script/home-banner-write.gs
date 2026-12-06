@@ -19,6 +19,7 @@ function saveHomeBanner(webp, alt) {
     }
     const description = alt.trim();
     sheet.getRange('A2:B2').setNumberFormat('@').setValues([[src, description.startsWith('=') ? "'" + description : description]]);
+    invalidatePublicRecords_(book);
     SpreadsheetApp.flush();
     return src ? {src,alt:description} : null;
   } finally { lock.releaseLock(); }

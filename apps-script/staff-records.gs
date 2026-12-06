@@ -36,6 +36,7 @@ function changeRecord(key, id, action, before, fields, delta) {
       const values = [id,...fields].map(v => v.startsWith('=') ? "'" + v : v);
       sheet.getRange(row,1,1,values.length).setNumberFormat('@').setValues([values]);
     }
+    invalidatePublicRecords_(book);
     SpreadsheetApp.flush();
     return delta === true ? {key,id,action,fields} : records_(book);
   } finally {lock.releaseLock();}

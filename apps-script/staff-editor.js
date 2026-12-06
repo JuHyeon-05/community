@@ -73,14 +73,14 @@ async function resizePhoto(file, kind) {
     throw Error('32MB 이하의 PNG, JPG, WebP 파일을 선택해 주세요.');
   const bitmap = await createImageBitmap(file);
   try {
-    const limit = kind === 'portrait' ? 900 : 2600;
+    const limit = {portrait:640,banner:1600}[kind] || 2600;
     let scale = Math.min(1,limit / Math.max(bitmap.width,bitmap.height));
     const canvas = document.createElement('canvas');
     for (let attempt=0; attempt<6; attempt++) {
       canvas.width = Math.max(1,Math.round(bitmap.width * scale));
       canvas.height = Math.max(1,Math.round(bitmap.height * scale));
       canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-      const url = canvas.toDataURL('image/webp',0.85);
+      const url = canvas.toDataURL('image/webp',kind==='portrait'||kind==='banner'?0.8:0.85);
       if (!url.startsWith('data:image/webp;base64,')) throw Error('이 브라우저에서 WebP 변환을 지원하지 않습니다.');
       if (url.length - url.indexOf(',') - 1 <= 1600000) return url;
       scale *= 0.8;
