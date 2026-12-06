@@ -24,6 +24,7 @@
 </script>
 <script src="./archive-media.js"></script>
 <script src="./character-profile.js"></script>
+<script src="./archive-order.js"></script>
 <script>
 (()=>{
 const md=window.markdownit({html:false,breaks:true,linkify:false});
@@ -75,9 +76,9 @@ const md=window.markdownit({html:false,breaks:true,linkify:false});
   for(const [section,rows] of Object.entries(collections)){
    rows.forEach((summary,i)=>{
     const row=records[section][i];
-    const created=/^post-(\d{13})-/.exec(row.id);
+    const created=archiveOrder.createdAt(row);
     if(!created && section!=='notice')return;
-    const time=created?Number(created[1]):Date.parse(row.fields[2].replaceAll('.','-')+'T00:00:00+09:00');
+    const time=archiveOrder.publishedAt(section,row);
     const date=created?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(time).replaceAll('-','.'):summary[2];
     posts.push({section,i,time:time||0,date,title:summary[section==='notice'?1:0],category:section==='notice'?summary[0]:sectionNames[section]});
    });
@@ -185,13 +186,14 @@ const md=window.markdownit({html:false,breaks:true,linkify:false});
     seen.add(row.id);return true;
    }))throw Error('자료 형식을 확인해 주세요.');
   }
-  records=data;
+  records={...data};
   for(const section of Object.keys(labels)){
-   const rows=data[section].map(row=>row.fields.slice(0,section==='notice'?5:3).map(escapeText));
+   records[section]=archiveOrder.newestFirst(section,data[section]);
+   const rows=records[section].map(row=>row.fields.slice(0,section==='notice'?5:3).map(escapeText));
    const summaries=rows.map(row=>section==='notice'?[...row.slice(0,3),row[4]||'']:row.slice(0,3));
    if(section==='characters'){
-    summaries.forEach((row,i)=>row.push(escapeText(Array.from(data.characters[i].fields[0])[0]||'')));
-    characterProfiles=data.characters.map(({fields})=>characterProfile.read(fields));
+    summaries.forEach((row,i)=>row.push(escapeText(Array.from(records.characters[i].fields[0])[0]||'')));
+    characterProfiles=records.characters.map(({fields})=>characterProfile.read(fields));
    }
    collections[section].splice(0,collections[section].length,...summaries);
   }

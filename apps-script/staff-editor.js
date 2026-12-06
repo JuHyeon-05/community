@@ -175,8 +175,8 @@ function applyRecordChange(result) {
   const index=list.findIndex(row=>row.id===result.id);
   if(result.action==='delete'){if(index>=0)list.splice(index,1);return;}
   const record={id:result.id,fields:result.fields};
-  if(index<0)list.push(record);else list[index]=record;
-  if(result.key==='notice')list.sort((a,b)=>b.fields[2].localeCompare(a.fields[2]));
+  if(index<0)list.unshift(record);else list[index]=record;
+  data[result.key]=archiveOrder.newestFirst(result.key,list);
 }
 
 // 공개 홈페이지와 같은 메뉴 순서로 운영진의 글 목록을 엽니다.
