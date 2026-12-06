@@ -21,6 +21,7 @@ function saveHomeBanner(webp, alt) {
     sheet.getRange('A2:B2').setNumberFormat('@').setValues([[src, description.startsWith('=') ? "'" + description : description]]);
     invalidatePublicRecords_(book);
     SpreadsheetApp.flush();
+    requestPagesPublication_();
     return src ? {src,alt:description} : null;
   } finally { lock.releaseLock(); }
 }

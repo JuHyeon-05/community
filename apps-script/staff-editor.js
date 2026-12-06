@@ -200,7 +200,7 @@ async function saveWithPhotos(event) {
     }
     const result=await rpc('changeRecord',current.key,current.record?.id||'',current.mode,current.record?.fields||null,fields,true);
     applyRecordChange(result);
-    showList('글을 저장했습니다.');
+    showList(['글을 저장했습니다.', result.publication].filter(Boolean).join(' '));
   } catch(error){status.textContent=error.message||'저장하지 못했습니다. 다시 시도해 주세요.';}
   finally{stateBusy(false);}
 }
@@ -231,3 +231,20 @@ staffNavigation.addEventListener('click',event=>{
 });
 $('section').addEventListener('change',syncStaffNavigation);
 syncStaffNavigation();
+
+// 운영진은 원본 글을 다시 저장하지 않고 배포 요청만 재시도할 수 있습니다.
+{
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.className='button';
+  retry.textContent='공개 사이트 반영 요청';
+  const message=document.createElement('span');
+  message.setAttribute('role','status');
+  retry.onclick=async()=>{
+    retry.disabled=true;
+    try {message.textContent=await rpc('retryPublicPages');}
+    catch {message.textContent='공개 사이트 반영 요청에 실패했습니다.';}
+    finally {retry.disabled=false;}
+  };
+  staffNavigation.after(retry,message);
+}

@@ -2,6 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>세계관 아카이브</title><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com"><script>
 // 화면의 스타일과 자바스크립트를 기다리는 동안 공개 피드를 먼저 요청합니다.
 const archiveStartup=(()=>{
+ const hasSnapshot=false;
  const storageKey='archive:public:v1';
  const maxCacheAge=60000;
 
@@ -25,7 +26,8 @@ const archiveStartup=(()=>{
    return response.json();
   });
  }
- const saved=readSaved();
+ const saved=hasSnapshot?null:readSaved();
+ if(hasSnapshot){try{localStorage.removeItem(storageKey);}catch{}}
  const initialVersion=saved?.data.version || '';
  const startedAt=location.protocol!=='file:'&&!document.hidden?Date.now():0;
  const initialFeed=startedAt?{version:initialVersion,request:loadFeed(initialVersion)}:null;
@@ -35,7 +37,9 @@ const archiveStartup=(()=>{
   preload.rel='preload';preload.as='script';preload.href=markdownUrl;
   document.head.append(preload);
  }
- return {storageKey,maxCacheAge,isVersion,saved,loadFeed,initialFeed,startedAt,markdownUrl};
+ const preview=hasSnapshot && !saved && startedAt ? fetch('./public-data.json',{cache:'no-store',credentials:'omit'})
+  .then(r=>r.ok?r.json():null).catch(()=>null) : null;
+ return {hasSnapshot,preview,storageKey,maxCacheAge,isVersion,saved,loadFeed,initialFeed,startedAt,markdownUrl};
 })();
 </script>
 <link rel="preload" as="script" href="./archive-media.js?v=portrait-preview-1"><link rel="preload" as="script" href="./character-profile.js?v=portrait-preview-1"><link rel="preload" as="script" href="./archive-order.js"><link rel="stylesheet" href="./design-core.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap"></noscript><link rel="stylesheet" href="./archive.css?v=markdown-lazy"></head><body><div id="wa-proto" class="w-full">
@@ -330,10 +334,11 @@ const archiveStartup=(()=>{
     }
     verified=true;
     clearTimeout(cacheTimer);
-    if(version)savePublic(records);
+    if(version && !archiveStartup.hasSnapshot)savePublic(records);
     root.querySelector('.load-warning')?.remove();
    })
    .catch(()=>{
+    if(archiveStartup.hasSnapshot){verified=false;version='';applyRecords(emptyRecords,false);archiveMedia.keepPublicImages(emptyRecords);}
     if(verified||root.querySelector('.load-warning'))return;
     const warning=document.createElement('p');
     warning.className='load-warning';warning.setAttribute('role','status');
@@ -364,11 +369,27 @@ const archiveStartup=(()=>{
  }else applyRecords(emptyRecords);
 
  if(location.protocol!=='file:'){
-  refresh(initialFeed?.version===version?initialFeed:null);
+  let liveSettled=false;
+  archiveStartup.preview?.then(data=>{
+   if(!data || liveSettled || verified || !Number.isFinite(data.generatedAt))return;
+   const age=Date.now()-data.generatedAt;
+   if(age<0 || age>=900000)return;
+   try {
+    applyRecords(data.records,false);
+    archiveMedia.keepPublicImages(records);
+    cacheTimer=setTimeout(()=>{
+     if(!verified){applyRecords(emptyRecords,false);archiveMedia.keepPublicImages(emptyRecords);}
+    },Math.min(30000,900000-age));
+   } catch {applyRecords(emptyRecords,false);}
+  });
+  const firstRefresh=refresh(initialFeed?.version===version?initialFeed:null);
+  firstRefresh?.finally(()=>{liveSettled=true;});
   const revalidate=()=>{if(!document.hidden)refresh();};
   window.addEventListener('hashchange',revalidate);
   window.addEventListener('pageshow',revalidate);
   window.addEventListener('online',revalidate);
+  // 열린 상세 글은 공개 상태를 주기적으로 다시 확인한다.
+  setInterval(()=>{if(!document.hidden && location.hash.includes('/'))refresh();},60000);
   document.addEventListener('visibilitychange',revalidate);
  }
 
