@@ -116,14 +116,14 @@ const archiveMedia = (() => {
       if (!isIntersecting) continue;
       observer.unobserve(target);
       load(target.dataset.archivePhoto)
-        .then(src => { if (target.isConnected) target.src = src; })
-        .catch(() => target.remove());
+        .then(src => { if (target.isConnected) { delete target.dataset.archivePreview; target.src = src; } })
+        .catch(() => { if (!target.hasAttribute('data-archive-preview')) target.remove(); });
     }
   }, {rootMargin: '180px'});
 
   function observe(container) {
     observer.disconnect();
-    container.querySelectorAll('img[data-archive-photo]:not([src])').forEach(img => observer.observe(img));
+    container.querySelectorAll('img[data-archive-photo]:not([src]),img[data-archive-preview]').forEach(img => observer.observe(img));
   }
 
   function configureMarkdown(md) {
@@ -138,5 +138,5 @@ const archiveMedia = (() => {
       return render(tokens, i, options, env, self);
     };
   }
-  return {key, observe, configureMarkdown,enablePublicCache,keepPublicImages};
+  return {key, load, observe, configureMarkdown,enablePublicCache,keepPublicImages};
 })();

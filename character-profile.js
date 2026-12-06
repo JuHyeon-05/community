@@ -1,15 +1,21 @@
 // 기존 시트 열을 유지하면서 새 인물 프로필과 예전 기록을 함께 읽습니다.
 const characterProfile = (() => {
   const photoReference = /^ {0,3}\[(프로필 사진|전신 사진)\]:[ \t]*<([^\s<>]+)>[ \t]*$/gm;
+  const previewReference = /^ {0,3}\[프로필 미리보기 ([\w-]+)\]: <(data:image\/webp;base64,UklGR[A-Za-z0-9+/=]{1,2372})>[ \t]*$/gm;
   const details = [['성별','gender'], ['나이','age'], ['키/몸무게','size'], ['성격','personality']];
 
   function read(fields = []) {
     const images = {};
-    const appearance = (fields[4] || '').replace(photoReference, (_, label, url) => {
+    let preview;
+    const appearance = (fields[4] || '').replace(previewReference, (_,source,url) => {
+      preview={source:'archive-photo/'+source,url};
+      return '';
+    }).replace(photoReference, (_, label, url) => {
       images[label === '프로필 사진' ? 'portrait' : 'fullBody'] = url;
       return '';
     }).trim();
     const profile = {name:fields[0] || '', intro:fields[3] || '', personality:fields[5] || '', gender:'', age:'', size:'', images};
+    if (preview && preview.source === images.portrait) profile.portraitPreview=preview.url;
     let meta;
     try { meta = JSON.parse(fields[6] || 'null'); } catch { /* 예전 배경 본문입니다. */ }
     if (meta?.profileVersion === 1) {

@@ -38,7 +38,7 @@ const archiveStartup=(()=>{
  return {storageKey,maxCacheAge,isVersion,saved,loadFeed,initialFeed,startedAt,markdownUrl};
 })();
 </script>
-<link rel="stylesheet" href="./design-core.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap"></noscript><link rel="stylesheet" href="./archive.css?v=markdown-lazy"></head><body><div id="wa-proto" class="w-full">
+<link rel="preload" as="script" href="./archive-media.js?v=portrait-preview-1"><link rel="preload" as="script" href="./character-profile.js?v=portrait-preview-1"><link rel="preload" as="script" href="./archive-order.js"><link rel="stylesheet" href="./design-core.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap"></noscript><link rel="stylesheet" href="./archive.css?v=markdown-lazy"></head><body><div id="wa-proto" class="w-full">
   
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="#home" aria-label="THE ARCHIVE 홈으로">
@@ -58,8 +58,8 @@ const archiveStartup=(()=>{
   <footer class="footer frame"><span>THE ARCHIVE <small>— A WORLD TO EXPLORE</small></span><span class="footer-note">태초의 빛에서 네 나라의 역사까지, 이 세계의 기록을 따라가 보세요.</span><span>© 2026 · WORLD ARCHIVE</span></footer>
 </div>
 
-<script src="./archive-media.js?v=public-cache-1"></script>
-<script src="./character-profile.js"></script>
+<script src="./archive-media.js?v=portrait-preview-1"></script>
+<script src="./character-profile.js?v=portrait-preview-1"></script>
 <script src="./archive-order.js"></script>
 <script>
 (()=>{
@@ -103,10 +103,11 @@ const archiveStartup=(()=>{
   const src=row.images?.[kind] || characterProfiles[index]?.images[kind];
   const key=archiveMedia.key(src);
   if(!key && (typeof src!=='string' || !/^https:\/\//i.test(src)))return '';
+  const thumbnail=kind==='portrait' && key && characterProfiles[index]?.portraitPreview;
   const source=key?'data-archive-photo="'+key+'"':'src="'+escapeText(src)+'"';
   const alt=escapeText(row.fields[0]+(kind==='portrait'?' 프로필 사진':' 전신 사진'));
   const cls=kind==='fullBody'?'profile-figure':'portrait-image';
-  return `<img class="${cls}" ${source} alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+  return `<img class="${cls}" ${source}${thumbnail?' src="'+thumbnail+'" data-archive-preview=""':''} alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
  }
  root.addEventListener('error',event=>{
   if(event.target.matches?.('img.profile-figure,img.portrait-image'))event.target.remove();
@@ -343,6 +344,10 @@ const archiveStartup=(()=>{
   return inFlight;
  }
 
+ // 첫 화면과 데이터를 표시한 뒤 다음 방문을 위한 정적 화면을 준비합니다.
+ if ('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') {
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./public-shell-sw.js').catch(()=>{}),{once:true});
+ }
  archiveMedia.enablePublicCache();
  if(saved && Date.now()-saved.savedAt<maxCacheAge){
   try{

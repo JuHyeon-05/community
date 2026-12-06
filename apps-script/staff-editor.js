@@ -150,6 +150,36 @@ function stateBusy(busy) {
 function rpc(method,...args) {
   return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
 }
+// 도감용 작은 미리보기를 저장할 때 만들어 방문자가 글과 함께 받을 수 있게 합니다.
+async function addPortraitPreview(fields) {
+  const source=photoSlots.portrait;
+  if (!source) return;
+  const stored=uploadedPhotos.get(source) || source;
+  const existing=characterProfile.read(current.record?.fields);
+  let preview=existing.portraitPreview;
+  const previous=existing.images.portrait;
+  if (!preview || stored!==previous) {
+    const id=archiveMedia.key(stored);
+    if (!id) return;
+    const url=draftPhotos.get(source) || await archiveMedia.load(id);
+    const image=new Image();
+    image.src=url;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    for (const size of [128,96,64,40]) {
+      const scale=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight));
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      preview=canvas.toDataURL('image/webp',0.6);
+      if (preview.length<=2400 && preview.startsWith('data:image/webp;base64,')) break;
+      preview='';
+    }
+  }
+  if (preview && fields[4].length+preview.length+stored.length+24<=30000) {
+    fields[4]+='\n[프로필 미리보기 '+archiveMedia.key(stored)+']: <'+preview+'>';
+  }
+}
 async function saveWithPhotos(event) {
   event.preventDefault();
   if (savingEditor||photoWork||!$('editor-form').reportValidity()) return;
@@ -163,6 +193,10 @@ async function saveWithPhotos(event) {
       const stored=uploadedPhotos.get(src)||await rpc('uploadArchivePhoto',image.split(',')[1]);
       uploadedPhotos.set(src,stored);
       for (let i=0;i<fields.length;i++) fields[i]=fields[i].replaceAll(src,stored);
+    }
+    if (current.key==='characters') {
+      // 미리보기를 만들 수 없는 환경에서도 원본 사진과 글은 정상 저장합니다.
+      try { await addPortraitPreview(fields); } catch {}
     }
     const result=await rpc('changeRecord',current.key,current.record?.id||'',current.mode,current.record?.fields||null,fields,true);
     applyRecordChange(result);
