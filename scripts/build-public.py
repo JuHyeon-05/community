@@ -21,7 +21,7 @@ for name in ["vendor", "apps-script"]:
             shutil.copy(source, destination)
 html = (out / "index.html").read_text()
 url = re.search(r"const endpoint='([^']+)'", html)[1]
-sizes = {"notice": 5, "world": 4, "archive": 4, "characters": 8}
+sizes = {"notice": 5, "world": 4, "archive": 4, "characters": 8, "etc": 4}
 allowed = json.loads(os.environ.get("PUBLIC_STATIC_IDS") or '{"notice":["0"]}')
 if not isinstance(allowed, dict) or any(k not in sizes or not isinstance(v,list) or
         not all(isinstance(i,str) for i in v) for k,v in allowed.items()):
@@ -32,7 +32,7 @@ snapshot = {}
 for section, size in sizes.items():
     ids = set(allowed.get(section, []))
     snapshot[section] = []
-    for row in feed[section]:
+    for row in feed.get(section, []):
         if row["id"] in ids:
             fields = row["fields"]
             if len(fields) != size or not all(isinstance(x,str) for x in fields):

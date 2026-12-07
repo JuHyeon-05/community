@@ -1,9 +1,9 @@
 // 캐시에는 공개 화면을 구성하는 정적 파일만 넣습니다.
-const cacheName = 'elysium-public-shell-v2';
+const cacheName = 'elysium-public-shell-v3';
 const root = new URL('./', self.location.href);
 const home = new URL('index.html', root).href;
 const assets = [
-  'index.html', 'design-core.css', 'archive.css?v=markdown-lazy',
+  'index.html', 'design-core.css', 'archive.css?v=category-select',
   'archive-media.js?v=portrait-preview-1', 'character-profile.js?v=portrait-preview-1', 'archive-order.js'
 ].map(path => new URL(path, root).href);
 const allowed = new Set(assets);

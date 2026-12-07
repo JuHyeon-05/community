@@ -42,7 +42,7 @@ const archiveStartup=(()=>{
  return {hasSnapshot,preview,storageKey,maxCacheAge,isVersion,saved,loadFeed,initialFeed,startedAt,markdownUrl};
 })();
 </script>
-<link rel="preload" as="script" href="./archive-media.js?v=portrait-preview-1"><link rel="preload" as="script" href="./character-profile.js?v=portrait-preview-1"><link rel="preload" as="script" href="./archive-order.js"><link rel="stylesheet" href="./design-core.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap"></noscript><link rel="stylesheet" href="./archive.css?v=markdown-lazy"></head><body><div id="wa-proto" class="w-full">
+<link rel="preload" as="script" href="./archive-media.js?v=portrait-preview-1"><link rel="preload" as="script" href="./character-profile.js?v=portrait-preview-1"><link rel="preload" as="script" href="./archive-order.js"><link rel="stylesheet" href="./design-core.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Noto+Serif+KR:wght@400;500;600&amp;display=swap"></noscript><link rel="stylesheet" href="./archive.css?v=category-select"></head><body><div id="wa-proto" class="w-full">
   
   <header class="top"><div class="frame top-inner">
     <a class="brand" href="#home" aria-label="THE ARCHIVE 홈으로">
@@ -100,8 +100,8 @@ const archiveStartup=(()=>{
  }
  const root=document.getElementById('wa-proto');if(root.dataset.ready)return;root.dataset.ready='1';
  const content=root.querySelector('#wa-content');
- let page='home',filter='전체',char=0;
- const notices=[], worlds=[], chars=[], archives=[];
+ let page='home',filters=['',''],char=0;
+ const notices=[], worlds=[], chars=[], archives=[], etc=[];
  let characterPage=0;
  const pageSize=4;
 
@@ -128,17 +128,37 @@ const archiveStartup=(()=>{
   return `<div class="home-image-banner"${image?'':' aria-hidden="true"'}>${image}</div>`;
  }
 
+ function categories(section,i){
+  const fields=records[section][i].fields;
+  const value=fields[section==='notice'?0:1];
+  if(section==='characters'){
+   try {
+    const parsed=JSON.parse(value);
+    if(Array.isArray(parsed)&&parsed.every(item=>typeof item==='string'))return parsed;
+   }catch{ /* 기존 단일 분류입니다. */ }
+  }
+  return value?[value]:[];
+ }
+ function matchesFilters(section,i){
+  return filters.every(value=>!value||categories(section,i).includes(value));
+ }
+ function categoryFilters(section,count=1){
+  const options=[...new Set(records[section].flatMap((_,i)=>categories(section,i)))];
+  return '<div class="filters">'+Array.from({length:count},(_,i)=>{
+   const label=count===1?'분류':'분류 '+(i+1);
+   return '<select data-filter="'+i+'" aria-label="'+label+'"><option value="">'+label+' · 전체</option>'+
+    options.map(value=>'<option value="'+escapeText(value)+'"'+(filters[i]===value?' selected':'')+'>'+escapeText(value)+'</option>').join('')+'</select>';
+  }).join('')+'</div>';
+ }
  function characterIndex(){
-  const groups=['전체',...new Set(chars.map(c=>c[1]))];
-  const buttons=groups.map(group=>`<button class="btn btn-small ${escapeText(filter)===group?'selected':''}" data-filter="${group}">${group}</button>`).join('');
-  const matches=chars.map((c,i)=>({c,i})).filter(({c})=>filter==='전체'||c[1]===escapeText(filter));
+  const matches=chars.map((c,i)=>({c,i})).filter(({i})=>matchesFilters('characters',i));
   const pages=Math.ceil(matches.length/pageSize);
   characterPage=Math.max(0,Math.min(characterPage,pages-1));
   const cards=matches.slice(characterPage*pageSize,(characterPage+1)*pageSize).map(({c,i})=>
    `<button class="char" data-char="${i}"><span class="initial">${c[3]}${picture(i,'portrait')}</span><span class="char-copy"><strong>${c[0]}</strong><small>${pinLabel('characters',i)}${c[1]}</small></span></button>`
   ).join('');
   const pager=pages>1?`<nav class="index-pages" aria-label="도감 페이지"><button class="btn btn-small" data-step="-1" ${characterPage===0?'disabled':''}>이전</button><span aria-live="polite">${characterPage+1} / ${pages}</span><button class="btn btn-small" data-step="1" ${characterPage+1===pages?'disabled':''}>다음</button></nav>`:'';
-  return `<div class="eyebrow page-kicker">Character index</div><h1>인물 도감</h1><p>신들의 맹세가 이어지는 시대, 네 나라에서 살아가는 인물들의 기록입니다.</p><div class="filters">${buttons}</div><div class="chars">${cards}</div>${pager}`;
+  return `<div class="eyebrow page-kicker">Character index</div><h1>인물 도감</h1><p>신들의 맹세가 이어지는 시대, 네 나라에서 살아가는 인물들의 기록입니다.</p>${categoryFilters('characters',2)}<div class="chars">${cards}</div>${pager}`;
  }
  function button(label,action,cls='btn'){return `<button class="${cls}" data-action="${action}">${label}</button>`}
  const dispatchDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'});
@@ -178,15 +198,18 @@ const archiveStartup=(()=>{
    content.innerHTML=
     '<div class="home-intro"><span class="eyebrow">THE FIRST LIGHT · THE FOUR KINGDOMS</span></div>'+
     '<section class="hero home-hero grid"><div class="hero-copy"><span class="hero-kicker"><i></i> MYTH OF ORIGIN</span><h1>태초의 빛,<br><em>일곱 신의 맹세.</em></h1><p class="intro">창조신의 눈물은 바다가 되고, 마지막 광명에서 일곱 신이 태어났습니다. 그들의 맹세로 네 나라가 세워집니다.</p><div class="hero-actions">'+button('세계관 살펴보기','world','btn dark')+button('인물 도감 보기','characters','btn light')+'</div></div><div class="hero-art">'+heroArt+'</div></section>'+
-    '<section class="home-stats"><div><small>WORLD RECORDS</small><strong>'+worlds.length.toString().padStart(2,'0')+'</strong><span>세계관 문서</span></div><div><small>CHARACTER INDEX</small><strong>'+chars.length.toString().padStart(2,'0')+'</strong><span>인물 기록</span></div><div><small>ARCHIVE LOGS</small><strong>'+archives.length.toString().padStart(2,'0')+'</strong><span>사건과 자료</span></div><p>공허에서 태어나<br>네 나라로 이어진 세계입니다.</p></section>'+
+    '<section class="home-stats"><div><small>WORLD RECORDS</small><strong>'+worlds.length.toString().padStart(2,'0')+'</strong><span>세계관 문서</span></div><div><small>CHARACTER INDEX</small><strong>'+chars.length.toString().padStart(2,'0')+'</strong><span>인물 기록</span></div><div><small>ARCHIVE LOGS</small><strong>'+archives.length.toString().padStart(2,'0')+'</strong><span>경전</span></div><p>공허에서 태어나<br>네 나라로 이어진 세계입니다.</p></section>'+
     '<div class="home-discovery grid"><section class="home-worlds"><div class="subsection-heading"><div><span class="eyebrow">GENESIS CHRONICLES</span><h3>창세의 기록</h3></div></div><div class="world-cards">'+worldCards+'</div>'+homeBanner()+'</section><aside class="home-aside"><div class="subsection-heading"><div><span class="eyebrow">LATEST DISPATCH</span><h3>새로운 소식</h3></div></div><div class="notice-panel">'+(noticeItems||'<p class="empty-note">아직 등록된 소식이 없습니다.</p>')+'</div><div class="aside-note"><span class="aside-symbol" aria-hidden="true">✧</span><div><strong>맹세의 날</strong><p>전쟁 끝에 네 신은 모든 생명에게 영원한 평화를 맹세했습니다.</p></div><button class="text-link" data-action="world" aria-label="세계관 살펴보기">↗</button></div></aside></div>'+
     '<section class="home-people"><div class="subsection-heading"><div><span class="eyebrow">THE FOUR KINGDOMS</span><h3>신들의 시대를 살아가는 이들</h3></div><button class="text-link" data-action="characters">인물 도감 <span aria-hidden="true">↗</span></button></div><div class="people-grid">'+characterCards+'</div></section>'+
-    '<section class="quick"><button data-action="world"><span class="quick-icon">✧</span><span><strong>세계관</strong><small>창세와 신들의 시대</small></span><b aria-hidden="true">↗</b></button><button data-action="characters"><span class="quick-icon">◌</span><span><strong>인물 도감</strong><small>네 나라의 인물 기록</small></span><b aria-hidden="true">↗</b></button><button data-action="archive"><span class="quick-icon">⌁</span><span><strong>사건 연표</strong><small>전쟁과 맹세의 연표</small></span><b aria-hidden="true">↗</b></button></section>';
+    '<section class="quick"><button data-action="world"><span class="quick-icon">✧</span><span><strong>세계관</strong><small>창세와 신들의 시대</small></span><b aria-hidden="true">↗</b></button><button data-action="characters"><span class="quick-icon">◌</span><span><strong>인물 도감</strong><small>네 나라의 인물 기록</small></span><b aria-hidden="true">↗</b></button><button data-action="archive"><span class="quick-icon">⌁</span><span><strong>경전</strong><small>신들과 맹세의 기록</small></span><b aria-hidden="true">↗</b></button></section>';
   }
-  if(page==='etc')content.innerHTML='<div class="eyebrow page-kicker">ETC</div><h1>ETC</h1><p>기타 기록이 준비 중입니다.</p>';
   if(page==='news')content.innerHTML='<div class="eyebrow">Latest dispatch</div><h1>새로운 소식</h1><div class="notice-panel">'+(dispatchItems(3)||'아직 등록된 소식이 없습니다.')+'</div>';
-  if(page==='notice')content.innerHTML=`<div class="sectionhead"><div><div class="eyebrow page-kicker">News & Announcements</div><h1>공지사항</h1><p>홈페이지의 소식과 운영 관련 안내를 확인할 수 있습니다.</p></div></div><div class="doclist">${notices.map((n,i)=>`<div class="doc"><button data-action="notice-${i}"><small>${pinLabel('notice',i)}${n[0]}</small><strong>${n[1]}</strong></button><time>${n[2]}</time></div>`).join('')}</div>`;
-  if(page==='world')content.innerHTML=`<div class="eyebrow page-kicker">World encyclopedia</div><h1>세계관</h1><p>창조신의 탄생부터 일곱 신의 시대, 네 나라가 세워지기까지의 기록입니다.</p><div class="filters">${['전체',...new Set(worlds.map(w=>w[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${worlds.filter(w=>filter==='전체'||w[1]===escapeText(filter)).map((w,i)=>`<div class="doc"><button data-action="world-${worlds.indexOf(w)}"><small>${pinLabel('world',worlds.indexOf(w))}${w[1]}</small><strong>${w[0]}</strong><p >${w[2]}</p></button><span class="muted">↗</span></div>`).join('')}</div>`;
+  if(page==='notice')content.innerHTML=`<div class="sectionhead"><div><div class="eyebrow page-kicker">News & Announcements</div><h1>공지사항</h1><p>홈페이지의 소식과 운영 관련 안내를 확인할 수 있습니다.</p></div></div>${categoryFilters('notice')}<div class="doclist">${notices.map((n,i)=>matchesFilters('notice',i)?`<div class="doc"><button data-action="notice-${i}"><small>${pinLabel('notice',i)}${n[0]}</small><strong>${n[1]}</strong></button><time>${n[2]}</time></div>`:'').join('')}</div>`;
+  if(['world','archive','etc'].includes(page)){
+   const heading={world:'World encyclopedia',archive:'Scriptures',etc:'Miscellaneous'}[page];
+   const cards=collections[page].map((row,i)=>matchesFilters(page,i)?`<div class="doc"><button data-action="${page}-${i}"><small>${pinLabel(page,i)}${row[1]}</small><strong>${row[0]}</strong></button><span class="muted">${row[2]}</span></div>`:'').join('');
+   content.innerHTML=`<div class="eyebrow page-kicker">${heading}</div><h1>${sectionNames[page]}</h1>${categoryFilters(page)}<div class="doclist">${cards||'<p>표시할 글이 없습니다.</p>'}</div>`;
+  }
   if(page==='characters')content.innerHTML=characterIndex();
   if(page==='profile'){
    const c=chars[char];
@@ -199,15 +222,15 @@ const archiveStartup=(()=>{
      <h1>${c[0]}</h1><div class="md profile-intro">${renderMarkdown(profile.intro)}</div><dl>${details}</dl>
     </aside><section class="profile-body md" aria-label="인물 본문">${renderMarkdown(profile.body)}</section></div>`;
   }
-  if(page==='archive')content.innerHTML=`<div class="eyebrow page-kicker">Historical records</div><h1>사건 연표</h1><p>창조신의 시대와 일곱 신의 전쟁, 맹세의 날 이후를 시간의 흐름에 따라 정리했습니다.</p><div class="filters">${['전체',...new Set(archives.map(a=>a[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${archives.filter(a=>filter==='전체'||a[1]===escapeText(filter)).map((a,i)=>`<div class="doc"><button data-action="archive-${archives.indexOf(a)}"><small>${pinLabel('archive',archives.indexOf(a))}${a[1]}</small><strong>${a[0]}</strong></button><time>${a[2]}</time></div>`).join('')}</div>`;
+
  }
  function navigate(section, id) {
   const path = section + (id === undefined ? '' : '/' + id);
   if(location.hash.slice(1) === path) openRoute();
   else location.hash = path;
  }
- const collections = {notice:notices, world:worlds, characters:chars, archive:archives};
- const sectionNames = {notice:'공지사항',world:'세계관',characters:'인물 도감',archive:'사건 연표'};
+ const collections = {notice:notices, world:worlds, characters:chars, archive:archives, etc};
+ const sectionNames = {notice:'공지사항',world:'세계관',characters:'인물 도감',archive:'경전',etc:'ETC'};
  let characterProfiles=[];
  function readingSidebar(section, activeId){
   const label=sectionNames[section]+' 글 목록';
@@ -240,10 +263,10 @@ const archiveStartup=(()=>{
  function openRoute(resetPosition=true) {
   const [section,id] = location.hash.slice(1).split('/');
   const list = Object.hasOwn(collections,section) ? collections[section] : null;
-  const parent = list || section==='news' || section==='etc' ? section : 'home';
+  const parent = list || section==='news' ? section : 'home';
   const index = list && id!==undefined ? records[parent].findIndex(record=>record.id===id) : -1;
   const item = list && list[index];
-  if(parent !== currentSection){filter='전체';characterPage=0;}
+  if(parent !== currentSection){filters=['',''];characterPage=0;}
   currentSection=parent;
   page=parent;
   if(item && parent==='characters'){char=index; page='profile';}
@@ -270,6 +293,13 @@ const archiveStartup=(()=>{
  let currentSection='';
  content.addEventListener('change',event=>{
   if(event.target.matches('[data-reading-select]'))location.hash=event.target.value;
+  if(event.target.matches('select[data-filter]')){
+   const index=Number(event.target.dataset.filter);
+   filters[index]=event.target.value;
+   characterPage=0;
+   openRoute(false);
+   content.querySelector('select[data-filter="'+index+'"]')?.focus();
+  }
  });
  window.addEventListener('resize',()=>{
   const list=content.querySelector('.reading-links');
@@ -284,16 +314,17 @@ const archiveStartup=(()=>{
    (content.querySelector(`[data-step="${b.dataset.step}"]:enabled`)||content.querySelector('[data-step]:enabled'))?.focus();
    archiveMedia.observe(content);
   }
-  else if(b.dataset.filter){characterPage=0;filter=b.textContent;openRoute();Array.from(content.querySelectorAll('[data-filter]')).find(el=>el.textContent===filter)?.focus();}
+
   else if(b.dataset.action){const [section,id]=b.dataset.action.split('-');navigate(section,id===undefined?undefined:records[section][Number(id)].id);}
  });
  window.addEventListener('hashchange',openRoute);
 
- const emptyRecords={notice:[],world:[],archive:[],characters:[]};
+ const emptyRecords={notice:[],world:[],archive:[],characters:[],etc:[]};
  const labels={
   notice:['분류','제목','게시일','본문','수정일'],
   world:['제목','분류','소제목','본문'],
   archive:['제목','분류','시점','본문'],
+  etc:['제목','분류','소제목','본문'],
   characters:['이름','소속','역할','한 줄 소개','외관','성격','배경','능력 및 기타']
  };
  let records, sourceRows;
@@ -301,6 +332,7 @@ const archiveStartup=(()=>{
   return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
  }
  function applyRecords(data,resetPosition=true){
+  data={etc:[],...data};
   for(const section of Object.keys(labels)){
    const seen=new Set();
    if(!Array.isArray(data[section]) || !data[section].every(row=>{
@@ -314,6 +346,7 @@ const archiveStartup=(()=>{
    records[section]=archiveOrder.newestFirst(section,data[section]).sort((a,b)=>(a.boardPin||Infinity)-(b.boardPin||Infinity));
    const summaries=records[section].map(({fields})=>fields.slice(0,3).map(escapeText));
    if(section==='characters'){
+    summaries.forEach((row,i)=>{row[1]=escapeText(categories(section,i).join(" · "));});
     summaries.forEach((row,i)=>row.push(escapeText(Array.from(records.characters[i].fields[0])[0]||'')));
     characterProfiles=records.characters.map(({fields})=>characterProfile.read(fields));
    }

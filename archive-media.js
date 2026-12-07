@@ -28,7 +28,7 @@ const archiveMedia = (() => {
       for(const match of text.matchAll(/archive-photo\/([1-9]\d{0,6}-[a-f0-9-]{36})(?![\w-])/g))published.add(match[1]);
     };
     if(typeof data.homeBanner?.src==='string')collect(data.homeBanner.src);
-    for(const section of ['notice','world','characters','archive']){
+    for(const section of ['notice','world','characters','archive','etc']){
       for(const row of data[section])row.fields.forEach(collect);
     }
     for(const id of recent.keys())if(!published.has(id))recent.delete(id);

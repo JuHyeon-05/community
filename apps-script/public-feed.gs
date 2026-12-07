@@ -1,5 +1,5 @@
 // 공개 탭과 공개 필드 수를 명시해 운영진 시트 및 추가 열이 응답에 섞이지 않게 합니다.
-const PUBLIC_TABS = {notice:['공지',5],world:['세계관',4],characters:['인물',8],archive:['사건 연표',4]};
+const PUBLIC_TABS = {notice:['공지',5],world:['세계관',4],characters:['인물',8],archive:['사건 연표',4],etc:['ETC',4]};
 const PUBLIC_CACHE_SECONDS = 30;
 const ARCHIVE_PHOTO_ID = /^[1-9]\d{0,6}-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -37,7 +37,7 @@ function cacheWriteText_(cache, key, text, seconds) {
 }
 
 function publicFeed_(book, cache, state) {
-  const key='public-feed-v1:'+state.revision;
+  const key='public-feed-v2:'+state.revision;
   const cached=cacheReadText_(cache,key);
   if (cached!==null) {
     try { return JSON.parse(cached); } catch {}
