@@ -10,8 +10,8 @@
   --champagne: #e9dcc0;
   --taupe: #8a7f70;
   --line: #e2d6be;
-  --font: 'Cormorant Garamond', 'Noto Serif KR', 'Batang', Georgia, serif;
-  --korean: 'Noto Serif KR', 'Batang', Georgia, serif;
+  --font: 'Noto Serif KR', 'Batang', serif;
+  --korean: var(--font);
   --space-1: 6px;
   --space-2: 12px;
   --space-3: 18px;
@@ -109,3 +109,8 @@ dialog::backdrop { background: rgb(58 49 40 / .38); }
   :is(input,textarea,select):not([type=file]) { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+body {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum";
+}
