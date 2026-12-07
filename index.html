@@ -183,7 +183,8 @@ const archiveStartup=(()=>{
     '<section class="home-people"><div class="subsection-heading"><div><span class="eyebrow">THE FOUR KINGDOMS</span><h3>신들의 시대를 살아가는 이들</h3></div><button class="text-link" data-action="characters">인물 도감 <span aria-hidden="true">↗</span></button></div><div class="people-grid">'+characterCards+'</div></section>'+
     '<section class="quick"><button data-action="world"><span class="quick-icon">✧</span><span><strong>세계관</strong><small>창세와 신들의 시대</small></span><b aria-hidden="true">↗</b></button><button data-action="characters"><span class="quick-icon">◌</span><span><strong>인물 도감</strong><small>네 나라의 인물 기록</small></span><b aria-hidden="true">↗</b></button><button data-action="archive"><span class="quick-icon">⌁</span><span><strong>사건 연표</strong><small>전쟁과 맹세의 연표</small></span><b aria-hidden="true">↗</b></button></section>';
   }
-  if(page==='etc')content.innerHTML='<div class="eyebrow page-kicker">ETC</div><h1>ETC</h1><p>기타 기록이 준비 중입니다.</p>';\n  if(page==='news')content.innerHTML='<div class="eyebrow">Latest dispatch</div><h1>새로운 소식</h1><div class="notice-panel">'+(dispatchItems(3)||'아직 등록된 소식이 없습니다.')+'</div>';
+  if(page==='etc')content.innerHTML='<div class="eyebrow page-kicker">ETC</div><h1>ETC</h1><p>기타 기록이 준비 중입니다.</p>';
+  if(page==='news')content.innerHTML='<div class="eyebrow">Latest dispatch</div><h1>새로운 소식</h1><div class="notice-panel">'+(dispatchItems(3)||'아직 등록된 소식이 없습니다.')+'</div>';
   if(page==='notice')content.innerHTML=`<div class="sectionhead"><div><div class="eyebrow page-kicker">News & Announcements</div><h1>공지사항</h1><p>홈페이지의 소식과 운영 관련 안내를 확인할 수 있습니다.</p></div></div><div class="doclist">${notices.map((n,i)=>`<div class="doc"><button data-action="notice-${i}"><small>${pinLabel('notice',i)}${n[0]}</small><strong>${n[1]}</strong></button><time>${n[2]}</time></div>`).join('')}</div>`;
   if(page==='world')content.innerHTML=`<div class="eyebrow page-kicker">World encyclopedia</div><h1>세계관</h1><p>창조신의 탄생부터 일곱 신의 시대, 네 나라가 세워지기까지의 기록입니다.</p><div class="filters">${['전체',...new Set(worlds.map(w=>w[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${worlds.filter(w=>filter==='전체'||w[1]===escapeText(filter)).map((w,i)=>`<div class="doc"><button data-action="world-${worlds.indexOf(w)}"><small>${pinLabel('world',worlds.indexOf(w))}${w[1]}</small><strong>${w[0]}</strong><p >${w[2]}</p></button><span class="muted">↗</span></div>`).join('')}</div>`;
   if(page==='characters')content.innerHTML=characterIndex();
@@ -239,7 +240,7 @@ const archiveStartup=(()=>{
  function openRoute(resetPosition=true) {
   const [section,id] = location.hash.slice(1).split('/');
   const list = Object.hasOwn(collections,section) ? collections[section] : null;
-  const parent = list || section==='news' ? section : 'home';
+  const parent = list || section==='news' || section==='etc' ? section : 'home';
   const index = list && id!==undefined ? records[parent].findIndex(record=>record.id===id) : -1;
   const item = list && list[index];
   if(parent !== currentSection){filter='전체';characterPage=0;}
