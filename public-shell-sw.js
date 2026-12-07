@@ -1,5 +1,5 @@
 // 캐시에는 공개 화면을 구성하는 정적 파일만 넣습니다.
-const cacheName = 'elysium-public-shell-v1';
+const cacheName = 'elysium-public-shell-v2';
 const root = new URL('./', self.location.href);
 const home = new URL('index.html', root).href;
 const assets = [
@@ -12,7 +12,8 @@ self.addEventListener('install', event => {
   // 첫 접속에서 이미 받아 둔 파일을 브라우저의 HTTP 캐시에서 재사용합니다.
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(assets.map(url => new Request(url, {cache:'default'})));
+    await cache.addAll(assets.map(url => new Request(url, {cache:'reload'})));
+    await self.skipWaiting();
   })());
 });
 

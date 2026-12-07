@@ -2,6 +2,9 @@
 const archiveMarkdown = (() => {
   // 마크다운 확장 기능
   function install(md) {
+    if (!md || md.__archiveMarkdownInstalled) return;
+    md.__archiveMarkdownInstalled = true;
+
     const alignments = ['left', 'center', 'right'];
 
     // -# 작은 글씨 및 문단 정렬
@@ -81,7 +84,10 @@ const archiveMarkdown = (() => {
     md.renderer.rules.paragraph_open = (
       tokens, i, options, env, renderer
     ) => {
-      tokens[i].attrSet('style', 'margin-block:0');
+      tokens[i].attrSet(
+        'style',
+        'margin-block:0;' + (tokens[i].attrGet('style') || '')
+      );
 
       return original
         ? original(tokens, i, options, env, renderer)
@@ -146,6 +152,70 @@ const archiveMarkdown = (() => {
 
       state.tokens = output;
     });
+    
+    // 목록 내부의 빈 줄과 문단 간격을 유지합니다.
+    md.core.ruler.after(
+      'archive_blank_lines',
+      'archive_list_spacing',
+      state => {
+        const lines = state.src.split('\n');
+        const stack = [];
+
+        function applySpacing(token) {
+          if (!token.map) return;
+
+          let count = 0;
+
+          for (
+            let i = token.map[0] - 1;
+            i >= 0 && !lines[i].trim();
+            i--
+          ) {
+            count++;
+          }
+
+          if (count > 0) {
+            token.attrJoin(
+              'style',
+              'margin-top:' + (count * 1.5) + 'em;' +
+              'margin-top:' + count + 'lh;'
+            );
+          }
+        }
+
+        for (const token of state.tokens) {
+          if (
+            token.type === 'ordered_list_open' ||
+            token.type === 'bullet_list_open'
+          ) {
+            stack.push({ count: 0, start: -1 });
+          }
+
+          const list = stack[stack.length - 1];
+
+          if (list && token.type === 'list_item_open') {
+            if (list.count++ > 0) applySpacing(token);
+            list.start = token.map[0];
+          }
+
+          if (
+            list &&
+            token.type === 'paragraph_open' &&
+            token.map &&
+            token.map[0] > list.start
+          ) {
+            applySpacing(token);
+          }
+
+          if (
+            token.type === 'ordered_list_close' ||
+            token.type === 'bullet_list_close'
+          ) {
+            stack.pop();
+          }
+        }
+      }
+    );
 
     md.renderer.rules.archive_blank = (tokens, i) => {
       const count = tokens[i].meta;
@@ -159,6 +229,39 @@ const archiveMarkdown = (() => {
 
   // 운영진 글 작성 도구
   function addToolbar(toolbar, getEditor) {
+
+    // Tab 키를 누르면 강제 공백 4칸을 삽입합니다.
+    document.addEventListener('keydown', event => {
+      const area = event.target;
+
+      if (
+        event.key !== 'Tab' ||
+        event.shiftKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        !area.matches('#fields textarea') ||
+        area.disabled ||
+        area.readOnly
+      ) return;
+
+      event.preventDefault();
+
+      const space = '\u200B' +
+        '\u00A0'.repeat(4) + '\u200B';
+
+      area.setRangeText(
+        space,
+        area.selectionStart,
+        area.selectionEnd,
+        'end'
+      );
+
+      area.dispatchEvent(
+        new Event('input', { bubbles: true })
+      );
+    });
+
     const tools = [
       ['small', '-# 작은 글씨'],
       ['left', '왼쪽 정렬'],
