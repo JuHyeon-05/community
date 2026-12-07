@@ -62,6 +62,51 @@ const archiveMarkdown = (() => {
       { alt: ['paragraph', 'reference', 'blockquote', 'list'] }
     );
 
+    // 문장 중간 및 Tab 뒤에서도 작은 글씨를 지원합니다.
+    md.inline.ruler.before('text', 'archive_small_inline',
+      function (state, silent) {
+        const start = state.pos;
+
+        if (state.src.slice(start, start + 2) !== '-#') {
+          return false;
+        }
+
+        // 일반 공백 및 Tab 특수 공백 허용
+        if (
+          start > 0 &&
+          !/[\s\u200B]/.test(state.src[start - 1])
+        ) {
+          return false;
+        }
+
+        // 링크 내부에서는 중복 링크 생성 방지
+        if (state.linkLevel > 0) return false;
+
+        const remaining = state.src.slice(start, state.posMax);
+        const match = /^-#[ \t]+([^\n]+)/.exec(remaining);
+
+        if (!match || !match[1].trim()) {
+          return false;
+        }
+
+        if (!silent) {
+          const token = state.push(
+            'archive_small_inline', 'span', 0
+          );
+          token.content = match[1];
+        }
+
+        state.pos += match[0].length;
+        return true;
+      }
+    );
+
+    md.renderer.rules.archive_small_inline =
+      (tokens, i, options, env) =>
+        '<span style="font-size:0.8em;opacity:0.85">' +
+        md.renderInline(tokens[i].content, env) +
+        '</span>';
+
     md.renderer.rules.archive_small = (tokens, i, opts, env) =>
       '<p style="font-size:0.8em;margin:0;opacity:0.85">' +
       md.renderInline(tokens[i].content, env) +
