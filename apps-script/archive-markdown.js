@@ -308,6 +308,7 @@ const archiveMarkdown = (() => {
     });
 
     const tools = [
+      ['subtitle', '부제목'],
       ['small', '-# 작은 글씨'],
       ['left', '왼쪽 정렬'],
       ['center', '중앙 정렬'],
@@ -345,14 +346,20 @@ const archiveMarkdown = (() => {
         end = nextLine < 0 ? value.length : nextLine;
 
         const selected = value.slice(start, end);
-
-        const replacement = type === 'small'
+        
+        const replacement = type === 'subtitle'
           ? selected.split('\n').map(line =>
-              line.startsWith('-# ') || !line.trim()
+              !line.trim()
                 ? line
-                : '-# ' + line
-            ).join('\n') || '-# '
-          : '::: ' + type + '\n' + selected + '\n:::';
+                : '### ' + line.replace(/^#{1,6}\s+/, '')
+            ).join('\n') || '### '
+          : type === 'small'
+            ? selected.split('\n').map(line =>
+                line.startsWith('-# ') || !line.trim()
+                  ? line
+                  : '-# ' + line
+              ).join('\n') || '-# '
+            : '::: ' + type + '\n' + selected + '\n:::';
 
         area.setRangeText(
           replacement, start, end, 'select'
