@@ -132,7 +132,7 @@ const archiveStartup=(()=>{
   const pages=Math.ceil(matches.length/pageSize);
   characterPage=Math.max(0,Math.min(characterPage,pages-1));
   const cards=matches.slice(characterPage*pageSize,(characterPage+1)*pageSize).map(({c,i})=>
-   `<button class="char" data-char="${i}"><span class="initial">${c[3]}${picture(i,'portrait')}</span><span class="char-copy"><strong>${c[0]}</strong><small>${c[1]}</small></span></button>`
+   `<button class="char" data-char="${i}"><span class="initial">${c[3]}${picture(i,'portrait')}</span><span class="char-copy"><strong>${c[0]}</strong><small>${pinLabel('characters',i)}${c[1]}</small></span></button>`
   ).join('');
   const pager=pages>1?`<nav class="index-pages" aria-label="도감 페이지"><button class="btn btn-small" data-step="-1" ${characterPage===0?'disabled':''}>이전</button><span aria-live="polite">${characterPage+1} / ${pages}</span><button class="btn btn-small" data-step="1" ${characterPage+1===pages?'disabled':''}>다음</button></nav>`:'';
   return `<div class="eyebrow page-kicker">Character index</div><h1>인물 도감</h1><p>신들의 맹세가 이어지는 시대, 네 나라에서 살아가는 인물들의 기록입니다.</p><div class="filters">${buttons}</div><div class="chars">${cards}</div>${pager}`;
@@ -157,12 +157,21 @@ const archiveStartup=(()=>{
    return `<button class="notice-card-item" data-action="${section}-${i}"><span class="notice-type badge">${category}</span><span class="notice-copy"><strong>${title}</strong><small>${date}</small></span><span class="notice-mark" aria-hidden="true">↗</span></button>`;
   }).join('');
  }
+ function homeEntries(section,limit){
+  const rows=archiveOrder.newestFirst(section,sourceRows[section]);
+  rows.sort((a,b)=>(a.homePin||Infinity)-(b.homePin||Infinity));
+  return rows.slice(0,limit).map(row=>{
+   const i=records[section].indexOf(row);
+   return [collections[section][i],i];
+  });
+ }
+ function pinLabel(section,i){return records[section][i].boardPin?'상단 고정 · ':'';}
  function render(){
   if(page==='home'){
    const heroArt='<svg viewBox="0 0 620 430" role="img" aria-label="창조신의 광명과 첫 바다, 새 생명의 탄생을 그린 천상 풍경"><defs><linearGradient id="originSky" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff8e4"/><stop offset="1" stop-color="#efd99f"/></linearGradient><radialGradient id="originSun"><stop stop-color="#fff9dc"/><stop offset=".68" stop-color="#f2d17c"/><stop offset="1" stop-color="#d8a643"/></radialGradient><linearGradient id="originSea" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#c9b77f"/><stop offset="1" stop-color="#88784f"/></linearGradient><linearGradient id="originBeam" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff8d4" stop-opacity=".05"/><stop offset=".55" stop-color="#fff1b0" stop-opacity=".8"/><stop offset="1" stop-color="#e6b950" stop-opacity=".2"/></linearGradient></defs><rect width="620" height="430" fill="url(#originSky)"/><circle cx="452" cy="116" r="105" fill="#f2d47f" opacity=".22"/><circle cx="452" cy="116" r="81" fill="#f3dc9e" opacity=".4"/><circle cx="452" cy="116" r="62" fill="url(#originSun)"/><g fill="#fffdf3"><circle cx="100" cy="78" r="2.5"/><circle cx="197" cy="131" r="2"/><circle cx="298" cy="73" r="2.5"/><circle cx="540" cy="226" r="2"/><circle cx="154" cy="208" r="2"/></g><g fill="#d4a641"><path d="m108 137 5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/><path d="m334 102 4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/><path d="m554 181 4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/></g><path d="M0 266q84-63 156-10 73 48 133-9t123 4q58 33 105-15t103-1v195H0Z" fill="#e8d7ad"/><path d="M0 299q104-46 186-2 87 45 172-7 90-55 154-1 60 47 108 8v133H0Z" fill="#cfbb86"/><path d="M0 334q97-28 189 9t187-2q113-46 244 0v89H0Z" fill="url(#originSea)"/><path d="M0 357q86-18 172 2t169 0q86-22 173 0t106 0M36 389q73-15 146 1t148 0q88-17 171 0t98-1" fill="none" stroke="#fff3d0" stroke-width="3" opacity=".78"/><path d="M292 300 310 160l18 140Z" fill="url(#originBeam)"/><circle cx="310" cy="155" r="19" fill="#fff9d6"/><circle cx="310" cy="155" r="8" fill="#e4b755"/><g fill="#fff4c9"><path d="m245 217 5 11 11 5-11 5-5 11-5-11-11-5 11-5Z"/><path d="m368 238 4 9 9 4-9 4-4 9-4-9-9-4 9-4Z"/><path d="m287 112 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/></g><g fill="#af8b48" opacity=".72"><path d="M82 292q34-39 68 0v21H82Z"/><path d="M458 282q31-34 62 0v21h-62Z"/></g></svg>';
-   const worldCards=worlds.slice(0,3).map((w,i)=>'<button class="world-card" data-action="world-'+i+'"><span class="world-card-copy"><small>'+w[1]+'</small><strong>'+w[0]+'</strong><span>'+w[2]+'</span></span></button>').join('');
+   const worldCards=homeEntries('world',3).map(([w,i])=>'<button class="world-card" data-action="world-'+i+'"><span class="world-card-copy"><small>'+w[1]+'</small><strong>'+w[0]+'</strong><span>'+w[2]+'</span></span></button>').join('');
    const noticeItems=dispatchItems(3);
-   const characterCards=chars.slice(0,4).map((c,i)=>'<button class="person-card" data-char="'+i+'"><span class="person-portrait"><span>'+c[3]+'</span><i aria-hidden="true">✧</i>'+picture(i,'portrait')+'</span><span class="person-copy"><strong>'+c[0]+'</strong><small>'+c[1]+'</small></span></button>').join('');
+   const characterCards=homeEntries('characters',4).map(([c,i])=>'<button class="person-card" data-char="'+i+'"><span class="person-portrait"><span>'+c[3]+'</span><i aria-hidden="true">✧</i>'+picture(i,'portrait')+'</span><span class="person-copy"><strong>'+c[0]+'</strong><small>'+c[1]+'</small></span></button>').join('');
    content.innerHTML=
     '<div class="home-intro"><span class="eyebrow">THE FIRST LIGHT · THE FOUR KINGDOMS</span></div>'+
     '<section class="hero home-hero grid"><div class="hero-copy"><span class="hero-kicker"><i></i> MYTH OF ORIGIN</span><h1>태초의 빛,<br><em>일곱 신의 맹세.</em></h1><p class="intro">창조신의 눈물은 바다가 되고, 마지막 광명에서 일곱 신이 태어났습니다. 그들의 맹세로 네 나라가 세워집니다.</p><div class="hero-actions">'+button('세계관 살펴보기','world','btn dark')+button('인물 도감 보기','characters','btn light')+'</div></div><div class="hero-art">'+heroArt+'</div></section>'+
@@ -172,8 +181,8 @@ const archiveStartup=(()=>{
     '<section class="quick"><button data-action="world"><span class="quick-icon">✧</span><span><strong>세계관</strong><small>창세와 신들의 시대</small></span><b aria-hidden="true">↗</b></button><button data-action="characters"><span class="quick-icon">◌</span><span><strong>인물 도감</strong><small>네 나라의 인물 기록</small></span><b aria-hidden="true">↗</b></button><button data-action="archive"><span class="quick-icon">⌁</span><span><strong>사건 연표</strong><small>전쟁과 맹세의 연표</small></span><b aria-hidden="true">↗</b></button></section>';
   }
   if(page==='news')content.innerHTML='<div class="eyebrow">Latest dispatch</div><h1>새로운 소식</h1><div class="notice-panel">'+(dispatchItems(3)||'아직 등록된 소식이 없습니다.')+'</div>';
-  if(page==='notice')content.innerHTML=`<div class="sectionhead"><div><div class="eyebrow page-kicker">News & Announcements</div><h1>공지사항</h1><p>홈페이지의 소식과 운영 관련 안내를 확인할 수 있습니다.</p></div></div><div class="doclist">${notices.map((n,i)=>`<div class="doc"><button data-action="notice-${i}"><small>${n[0]}</small><strong>${n[1]}</strong></button><time>${n[2]}</time></div>`).join('')}</div>`;
-  if(page==='world')content.innerHTML=`<div class="eyebrow page-kicker">World encyclopedia</div><h1>세계관</h1><p>창조신의 탄생부터 일곱 신의 시대, 네 나라가 세워지기까지의 기록입니다.</p><div class="filters">${['전체',...new Set(worlds.map(w=>w[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${worlds.filter(w=>filter==='전체'||w[1]===escapeText(filter)).map((w,i)=>`<div class="doc"><button data-action="world-${worlds.indexOf(w)}"><small>${w[1]}</small><strong>${w[0]}</strong><p >${w[2]}</p></button><span class="muted">↗</span></div>`).join('')}</div>`;
+  if(page==='notice')content.innerHTML=`<div class="sectionhead"><div><div class="eyebrow page-kicker">News & Announcements</div><h1>공지사항</h1><p>홈페이지의 소식과 운영 관련 안내를 확인할 수 있습니다.</p></div></div><div class="doclist">${notices.map((n,i)=>`<div class="doc"><button data-action="notice-${i}"><small>${pinLabel('notice',i)}${n[0]}</small><strong>${n[1]}</strong></button><time>${n[2]}</time></div>`).join('')}</div>`;
+  if(page==='world')content.innerHTML=`<div class="eyebrow page-kicker">World encyclopedia</div><h1>세계관</h1><p>창조신의 탄생부터 일곱 신의 시대, 네 나라가 세워지기까지의 기록입니다.</p><div class="filters">${['전체',...new Set(worlds.map(w=>w[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${worlds.filter(w=>filter==='전체'||w[1]===escapeText(filter)).map((w,i)=>`<div class="doc"><button data-action="world-${worlds.indexOf(w)}"><small>${pinLabel('world',worlds.indexOf(w))}${w[1]}</small><strong>${w[0]}</strong><p >${w[2]}</p></button><span class="muted">↗</span></div>`).join('')}</div>`;
   if(page==='characters')content.innerHTML=characterIndex();
   if(page==='profile'){
    const c=chars[char];
@@ -186,7 +195,7 @@ const archiveStartup=(()=>{
      <h1>${c[0]}</h1><div class="md profile-intro">${renderMarkdown(profile.intro)}</div><dl>${details}</dl>
     </aside><section class="profile-body md" aria-label="인물 본문">${renderMarkdown(profile.body)}</section></div>`;
   }
-  if(page==='archive')content.innerHTML=`<div class="eyebrow page-kicker">Historical records</div><h1>사건 연표</h1><p>창조신의 시대와 일곱 신의 전쟁, 맹세의 날 이후를 시간의 흐름에 따라 정리했습니다.</p><div class="filters">${['전체',...new Set(archives.map(a=>a[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${archives.filter(a=>filter==='전체'||a[1]===escapeText(filter)).map((a,i)=>`<div class="doc"><button data-action="archive-${archives.indexOf(a)}"><small>${a[1]}</small><strong>${a[0]}</strong></button><time>${a[2]}</time></div>`).join('')}</div>`;
+  if(page==='archive')content.innerHTML=`<div class="eyebrow page-kicker">Historical records</div><h1>사건 연표</h1><p>창조신의 시대와 일곱 신의 전쟁, 맹세의 날 이후를 시간의 흐름에 따라 정리했습니다.</p><div class="filters">${['전체',...new Set(archives.map(a=>a[1]))].map(f=>`<button class="btn btn-small ${escapeText(filter)===f?'selected':''}" data-filter="${f}">${f}</button>`).join('')}</div><div class="doclist">${archives.filter(a=>filter==='전체'||a[1]===escapeText(filter)).map((a,i)=>`<div class="doc"><button data-action="archive-${archives.indexOf(a)}"><small>${pinLabel('archive',archives.indexOf(a))}${a[1]}</small><strong>${a[0]}</strong></button><time>${a[2]}</time></div>`).join('')}</div>`;
  }
  function navigate(section, id) {
   const path = section + (id === undefined ? '' : '/' + id);
@@ -283,7 +292,7 @@ const archiveStartup=(()=>{
   archive:['제목','분류','시점','본문'],
   characters:['이름','소속','역할','한 줄 소개','외관','성격','배경','능력 및 기타']
  };
- let records;
+ let records, sourceRows;
  function escapeText(value){
   return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
  }
@@ -295,9 +304,10 @@ const archiveStartup=(()=>{
     seen.add(row.id);return true;
    }))throw Error('자료 형식을 확인해 주세요.');
   }
+  sourceRows=data;
   records={...data};
   for(const section of Object.keys(labels)){
-   records[section]=archiveOrder.newestFirst(section,data[section]);
+   records[section]=archiveOrder.newestFirst(section,data[section]).sort((a,b)=>(a.boardPin||Infinity)-(b.boardPin||Infinity));
    const summaries=records[section].map(({fields})=>fields.slice(0,3).map(escapeText));
    if(section==='characters'){
     summaries.forEach((row,i)=>row.push(escapeText(Array.from(records.characters[i].fields[0])[0]||'')));

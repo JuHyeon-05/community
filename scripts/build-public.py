@@ -37,7 +37,11 @@ for section, size in sizes.items():
             fields = row["fields"]
             if len(fields) != size or not all(isinstance(x,str) for x in fields):
                 raise ValueError("공개 필드 형식 오류")
-            snapshot[section].append({"id":row["id"], "fields":fields})
+            item = {"id": row["id"], "fields": fields}
+            for key in ("boardPin", "homePin"):
+                if type(row.get(key)) is int and 1 <= row[key] <= 4:
+                    item[key] = row[key]
+            snapshot[section].append(item)
 # 오래된 정적 파일을 API의 최신 응답으로 오인하지 않도록 버전은 따로 저장하지 않는다.
 (out / "public-data.json").write_text(json.dumps({"generatedAt":int(time.time()*1000),"records":snapshot}, ensure_ascii=False))
 if any(snapshot.values()):

@@ -45,6 +45,7 @@ function publicFeed_(book, cache, state) {
   const sheets=new Map(book.getSheets().map(sheet=>[sheet.getName(),sheet]));
   const data={homeBanner:state.banner};
   for(const [key,[name,count]] of Object.entries(PUBLIC_TABS)) data[key]=readPublishedRows_(sheets.get(name),count);
+  applyPublicPins_(data,sheets.get(PIN_SHEET_));
   const encoded=JSON.stringify(data);
   data.version=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,encoded,Utilities.Charset.UTF_8)).replace(/=+$/,'');
   cacheWriteText_(cache,key,JSON.stringify(data),PUBLIC_CACHE_SECONDS);
@@ -81,4 +82,18 @@ function doGet(e) {
     response=query.ifVersion===data.version ? {unchanged:true,version:data.version} : data;
   }
   return ContentService.createTextOutput(JSON.stringify(response)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// 공개 필터를 통과한 글에만 고정 순번을 붙인다.
+function applyPublicPins_(data,sheet) {
+  if (!sheet) return;
+  const values=sheet.getRange(1,1,PIN_SECTIONS_.length,1).getValues();
+  PIN_SECTIONS_.forEach((key,index)=>{
+    const pins=pinLists_(values[index][0],data[key]);
+    for(const row of data[key]){
+      const board=pins.board.indexOf(row.id),home=pins.home.indexOf(row.id);
+      if(board>=0)row.boardPin=board+1;
+      if(home>=0)row.homePin=home+1;
+    }
+  });
 }
