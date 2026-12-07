@@ -1,0 +1,225 @@
+
+const archiveMarkdown = (() => {
+  // 마크다운 확장 기능
+  function install(md) {
+    const alignments = ['left', 'center', 'right'];
+
+    // -# 작은 글씨 및 문단 정렬
+    md.block.ruler.before('fence', 'archive_format',
+      function (state, start, end, silent) {
+        if (state.sCount[start] - state.blkIndent >= 4) {
+          return false;
+        }
+
+        const line = state.src.slice(
+          state.bMarks[start] + state.tShift[start],
+          state.eMarks[start]
+        );
+
+        const small = /^-#\s+(.+)$/.exec(line);
+
+        if (small) {
+          if (silent) return true;
+
+          const token = state.push('archive_small', 'p', 0);
+          token.content = small[1];
+          token.map = [start, start + 1];
+          state.line = start + 1;
+          return true;
+        }
+
+        const match = /^:::\s+(left|center|right)\s*$/.exec(line);
+        if (!match) return false;
+
+        let close = start + 1;
+
+        while (close < end) {
+          const text = state.src.slice(
+            state.bMarks[close] + state.tShift[close],
+            state.eMarks[close]
+          );
+
+          if (/^:::\s*$/.test(text)) break;
+          close++;
+        }
+
+        if (close >= end) return false;
+        if (silent) return true;
+
+        const token = state.push('archive_align', 'div', 0);
+        token.content = state.getLines(
+          start + 1, close, state.blkIndent, false
+        );
+        token.meta = match[1];
+        token.map = [start, close + 1];
+
+        state.line = close + 1;
+        return true;
+      },
+      { alt: ['paragraph', 'reference', 'blockquote', 'list'] }
+    );
+
+    md.renderer.rules.archive_small = (tokens, i, opts, env) =>
+      '<p style="font-size:0.8em;margin:0;opacity:0.85">' +
+      md.renderInline(tokens[i].content, env) +
+      '</p>\n';
+
+    md.renderer.rules.archive_align = (tokens, i, opts, env) => {
+      const token = tokens[i];
+      const align = alignments.includes(token.meta)
+        ? token.meta : 'left';
+
+      return '<div style="text-align:' + align + ';margin:0">' +
+        md.render(token.content, env) +
+        '</div>\n';
+    };
+
+    // 일반 문단의 기본 여백 제거
+    // 입력한 빈 줄을 기준으로 여백을 표시
+    const original = md.renderer.rules.paragraph_open;
+
+    md.renderer.rules.paragraph_open = (
+      tokens, i, options, env, renderer
+    ) => {
+      tokens[i].attrSet('style', 'margin-block:0');
+
+      return original
+        ? original(tokens, i, options, env, renderer)
+        : renderer.renderToken(tokens, i, options);
+    };
+
+    // 연속 엔터로 만든 빈 줄 보존
+    md.core.ruler.after('block', 'archive_blank_lines', state => {
+      if (state.inlineMode) return;
+
+      const lines = state.src.split('\n');
+      const output = [];
+      let lastStart = -1;
+
+      function addBlank(count) {
+        if (count <= 0) return;
+
+        const token = new state.Token('archive_blank', '', 0);
+        token.meta = count;
+        output.push(token);
+      }
+
+      for (const token of state.tokens) {
+        if (
+          token.level === 0 &&
+          token.nesting !== -1 &&
+          token.map &&
+          token.map[0] > lastStart
+        ) {
+          const start = token.map[0];
+          let count = 0;
+
+          for (
+            let j = start - 1;
+            j > lastStart && j >= 0 && !lines[j].trim();
+            j--
+          ) {
+            count++;
+          }
+
+          addBlank(count);
+          lastStart = start;
+        }
+
+        output.push(token);
+      }
+
+      // 문서 마지막에 입력한 빈 줄도 보존
+      if (lastStart >= 0) {
+        let trailing = 0;
+
+        for (
+          let j = lines.length - 1;
+          j >= 0 && !lines[j].trim();
+          j--
+        ) {
+          trailing++;
+        }
+
+        addBlank(Math.max(0, trailing - 1));
+      }
+
+      state.tokens = output;
+    });
+
+    md.renderer.rules.archive_blank = (tokens, i) => {
+      const count = tokens[i].meta;
+
+      return '<div aria-hidden="true" style="' +
+        'height:' + (count * 1.5) + 'em;' +
+        'height:' + count + 'lh;' +
+        'margin:0;padding:0"></div>\n';
+    };
+  }
+
+  // 운영진 글 작성 도구
+  function addToolbar(toolbar, getEditor) {
+    const tools = [
+      ['small', '-# 작은 글씨'],
+      ['left', '왼쪽 정렬'],
+      ['center', '중앙 정렬'],
+      ['right', '오른쪽 정렬']
+    ];
+
+    for (const [type, label] of tools) {
+      const button = document.createElement('button');
+
+      button.type = 'button';
+      button.textContent = label;
+
+      button.addEventListener('mousedown', event => {
+        event.preventDefault();
+      });
+
+      button.addEventListener('click', () => {
+        const area = getEditor();
+        if (!area) return;
+
+        const value = area.value;
+        let start = area.selectionStart;
+        let end = area.selectionEnd;
+
+        // 선택 범위를 문단의 줄 단위로 확장
+        start = start === 0
+          ? 0
+          : value.lastIndexOf('\n', start - 1) + 1;
+
+        if (end > start && value[end - 1] === '\n') {
+          end--;
+        }
+
+        const nextLine = value.indexOf('\n', end);
+        end = nextLine < 0 ? value.length : nextLine;
+
+        const selected = value.slice(start, end);
+
+        const replacement = type === 'small'
+          ? selected.split('\n').map(line =>
+              line.startsWith('-# ') || !line.trim()
+                ? line
+                : '-# ' + line
+            ).join('\n') || '-# '
+          : '::: ' + type + '\n' + selected + '\n:::';
+
+        area.setRangeText(
+          replacement, start, end, 'select'
+        );
+
+        area.dispatchEvent(
+          new Event('input', { bubbles: true })
+        );
+
+        area.focus();
+      });
+
+      toolbar.appendChild(button);
+    }
+  }
+
+  return { install, addToolbar };
+})();
