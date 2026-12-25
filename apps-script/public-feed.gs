@@ -36,9 +36,9 @@ function cacheWriteText_(cache, key, text, seconds) {
   cache.putAll(parts,seconds);
 }
 
-function publicFeed_(book, cache, state) {
+function publicFeed_(book, cache, state, fresh=false) {
   const key='public-feed-v2:'+state.revision;
-  const cached=cacheReadText_(cache,key);
+  const cached=fresh ? null : cacheReadText_(cache,key);
   if (cached!==null) {
     try { return JSON.parse(cached); } catch {}
   }
@@ -70,7 +70,12 @@ function doGet(e) {
   const query=e?.parameter || {};
   const book=SpreadsheetApp.openById(BOOK);
   const cache=CacheService.getScriptCache();
-  const data=publicFeed_(book,cache,readPublicRevision_(book));
+  const state=readPublicRevision_(book);
+  if (query.revision==='1') {
+    return ContentService.createTextOutput(JSON.stringify({revision:state.revision})).setMimeType(ContentService.MimeType.JSON);
+  }
+  const snapshot=query.snapshot==='1';
+  const data=publicFeed_(book,cache,state,snapshot);
   let response;
   if (query.images || query.image) {
     const allowed=allowedPublicPhotos_(data);
@@ -79,7 +84,8 @@ function doGet(e) {
     const images=readArchivePhotos_(book,cache,ids);
     response=query.images ? {images} : (images[query.image] ? {webp:images[query.image]} : {});
   } else {
-    response=query.ifVersion===data.version ? {unchanged:true,version:data.version} : data;
+    response=snapshot ? {...data,revision:state.revision} :
+      query.ifVersion===data.version ? {unchanged:true,version:data.version} : data;
   }
   return ContentService.createTextOutput(JSON.stringify(response)).setMimeType(ContentService.MimeType.JSON);
 }

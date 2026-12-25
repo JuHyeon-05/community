@@ -18,11 +18,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - run: python3 scripts/build-public.py
-        env:
-          PUBLIC_STATIC_IDS: ${{ vars.PUBLIC_STATIC_IDS }}
+      - id: snapshot
+        run: python3 scripts/build-public.py
       - uses: actions/upload-pages-artifact@v3
+        if: steps.snapshot.outputs.changed == 'true'
         with:
           path: _site
           retention-days: 1
       - uses: actions/deploy-pages@v4
+        if: steps.snapshot.outputs.changed == 'true'

@@ -1,10 +1,10 @@
 // 캐시에는 공개 화면을 구성하는 정적 파일만 넣습니다.
-const cacheName = 'elysium-public-shell-v3';
+const cacheName = 'elysium-public-shell-v4';
 const root = new URL('./', self.location.href);
 const home = new URL('index.html', root).href;
 const assets = [
   'index.html', 'design-core.css', 'archive.css?v=category-select',
-  'archive-media.js?v=portrait-preview-1', 'character-profile.js?v=portrait-preview-1', 'archive-order.js'
+  'archive-public-media.js', 'character-profile.js?v=portrait-preview-1', 'archive-order.js'
 ].map(path => new URL(path, root).href);
 const allowed = new Set(assets);
 
@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
     (url.pathname === root.pathname || url.pathname === new URL(home).pathname) && !url.search;
   if (!navigation && !allowed.has(req.url)) return;
   const key = navigation ? home : req.url;
-  // 화면을 즉시 열고 다음 방문에 사용할 최신 파일을 같은 요청에서 받아 둡니다.
+  // 온라인에서는 현재 배포의 파일을 사용하고, 통신 오류에서만 정적 화면을 복구합니다.
   const cacheReady = caches.open(cacheName);
   const stored = cacheReady.then(cache => cache.match(key));
   const update = fetch(req).then(async response => {
@@ -45,5 +45,5 @@ self.addEventListener('fetch', event => {
     return response;
   });
   event.waitUntil(update.catch(() => {}));
-  event.respondWith(stored.then(hit => hit || update, () => update));
+  event.respondWith(update.catch(() => stored.then(hit => hit || Response.error())));
 });
