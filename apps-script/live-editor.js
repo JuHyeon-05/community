@@ -10,11 +10,11 @@
     '#fields .categories{display:flex;gap:12px;flex-wrap:wrap;color:var(--gold-deep);font:var(--caption)}',
     '.categories .field{flex:1 1 135px;max-width:240px}',
     '.sheet{background:var(--ivory);max-width:820px;margin:auto;min-width:0}',
-    '.sheet .field>label:not(.categories label),.bio>.field>label,.writing>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}',
+    '.sheet .field>label:not(.categories label),.bio>.field:not(.detail)>label,.writing>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}',
     '.sheet input,.bio input:not([type=file]){background:transparent;border:0;border-bottom:1px dotted var(--line);padding:0;min-height:26px;height:auto}',
     '#fields .headline input{font:var(--h1);min-height:1.4em}',
     '.profile-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.05fr);gap:var(--gutter);align-items:start}',
-    '.bio,.writing{min-width:0}.bio .field{margin-bottom:6px}.bio .detail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:baseline}.bio .detail label{font-weight:600}',
+    '.bio,.writing{min-width:0}.bio .field{margin-bottom:6px}.bio .detail{display:grid;grid-template-columns:5em minmax(0,1fr);gap:12px;align-items:baseline}.bio .detail label{font-weight:600}.bio .detail .live{grid-column:2}.bio .detail label+textarea[hidden]{display:none}.bio .detail .live[data-empty]::before{content:"—"}',
     '.bio .figure{width:100%;max-height:70vh;object-fit:contain;margin:12px 0}.bio .monogram{display:grid;place-items:center;background:var(--champagne);width:52px;height:52px;border-radius:50%;font:var(--h3);margin:12px 0}',
     '.live{min-height:1.7em;cursor:text;outline:none;white-space:normal;overflow-wrap:anywhere;caret-color:var(--ink)}',
     '.live:focus{outline:1px dashed var(--line);outline-offset:4px}.live p,.live li,.live td,.live th,.live h1,.live h2,.live h3{white-space:pre-wrap}',
@@ -69,12 +69,12 @@
       if(!value)live.dataset.empty=label.replace(' *','')+' 입력';else delete live.dataset.empty;
       const lines=value.split('\n'),starts=[0];
       lines.forEach(line=>starts.push(starts.at(-1)+line.length+1));
-      
+
       for(const gap of live.querySelectorAll('div[aria-hidden]')){
         const count=parseInt(gap.style.height)||1;
         gap.replaceWith(...Array.from({length:count},()=>make('div','gap')));
       }
-      if(!live.children.length||value.endsWith('\n')||!live.textContent.trim()&&!live.querySelector('img,hr,table'))live.append(make('div','gap'));
+      if(!live.children.length||value.endsWith('\n')||!live.textContent.trim()&&!live.querySelector('img,hr,table,.gap'))live.append(make('div','gap'));
       // 표 안에는 셀마다 원문의 독립적인 편집 범위를 둡니다.
       const tables=[...live.querySelectorAll('table')];
       const ranges=new Map();
@@ -227,6 +227,13 @@
         else if(!e.shiftKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();change('\u200B'+'\u00A0'.repeat(4)+'\u200B');}
       }
     });
+    live.addEventListener('cut',e=>{
+      sync();
+      const a=area.selectionStart,b=area.selectionEnd;
+      if(a!==b){
+        e.preventDefault();e.clipboardData.setData('text/plain',last.slice(a,b));change('');
+      }
+    });
     live.addEventListener('paste',e=>{
       e.preventDefault();sync();
       let text=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n');
@@ -271,7 +278,17 @@
     });
     const rangeText=area.setRangeText.bind(area);
     area.setRangeText=(...args)=>{
+      const [text,start,end,mode]=args;
       rangeText(...args);
+      if(!raw&&start===end&&mode==='select'){
+        if(text==='****'||text==='**'){
+          const half=text.length/2;
+          area.setSelectionRange(start+half,start+half);
+        }else if(text.startsWith('::: ')||text.startsWith('\n```')){
+          const at=start+text.indexOf('\n',1)+1;
+          area.setSelectionRange(at,at);
+        }else area.setSelectionRange(start+text.length,start+text.length);
+      }
       if(!raw&&area.value!==last){remember();draw();restore();}
     };
     const focus=area.focus.bind(area);
