@@ -20,10 +20,10 @@
     '.live:focus{outline:1px dashed var(--line);outline-offset:4px}.live p,.live li,.live td,.live th,.live h1,.live h2,.live h3{white-space:pre-wrap}',
     '.writing .live{min-height:38vh}.sheet .writing{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}',
     '.live[data-empty]::before{content:attr(data-empty);color:var(--taupe);float:left;pointer-events:none}',
-    '.live table{width:fit-content;border-collapse:collapse}.live th{background:var(--ivory-deep)}.live :is(th,td){min-width:6em;vertical-align:top}.live :is(th,td):focus-within{outline:1px solid var(--gold)}',
+    '.live table{width:100%;table-layout:fixed;border-collapse:collapse}.live table.auto-columns{table-layout:auto}.live .table-frame{overflow:auto;max-width:100%}.live th{background:var(--ivory-deep)}.live :is(th,td){min-width:0;overflow-wrap:anywhere;vertical-align:top}.live :is(th,td):focus-within{outline:1px solid var(--gold)}',
     '.live .gap{height:1lh;margin:0}.live a{cursor:text}.live img{max-width:100%}',
     '#fields .writing textarea{min-height:45vh;font:var(--body)}.live-tools{color:var(--taupe);font:var(--caption);margin-bottom:14px}',
-    '.table-dialog{padding:24px;border:1px solid var(--line);color:var(--ink);background:var(--ivory)}.table-dialog input{width:80px;margin:12px}.table-dialog::backdrop{background:#3a31283d}',
+    '.table-dialog{padding:24px;border:1px solid var(--line);color:var(--ink);background:var(--ivory)}.table-dialog input{width:80px;margin:12px}.table-dialog select{margin:8px;padding:6px}.table-dialog::backdrop{background:#3a31283d}',
     '@media(max-width:760px){.profile-edit{grid-template-columns:minmax(0,1fr)}#toolbar{top:0;position:relative}.categories .field{max-width:none}.sheet{padding:16px}}'
   ].join('\n');
   document.head.append(style);
@@ -38,8 +38,10 @@
     for(const editor of editors)editor.toggle();
     selected().focus();
   });
+  const autoLine='<!--table:auto-->';
+  const widthMenu='<p><label>열 너비<select name="width"><option value="equal">균등 분할</option><option value="auto">내용에 맞춤</option></select></label></p>';
   const dialog=make('dialog','table-dialog');
-  dialog.innerHTML='<form method="dialog"><h3>표 삽입</h3><p><label>본문 행<input type="number" name="rows" value="2" min="1" max="50" required></label><label>열<input type="number" name="cols" value="3" min="1" max="12" required></label></p><p>맨 위에 제목 행이 추가됩니다.</p><br><button class="button" type="button">취소</button> <button class="button dark">삽입</button></form>';
+  dialog.innerHTML='<form method="dialog"><h3>표 삽입</h3><p><label>본문 행<input type="number" name="rows" value="2" min="1" max="50" required></label><label>열<input type="number" name="cols" value="3" min="1" max="12" required></label></p>'+widthMenu+'<p>맨 위에 제목 행이 추가됩니다.</p><br><button class="button" type="button">취소</button> <button class="button dark">삽입</button></form>';
   document.body.append(dialog);
   dialog.querySelector('button').onclick=()=>dialog.close();
   button('표 삽입',()=>dialog.showModal());
@@ -48,11 +50,47 @@
     const form=new FormData(e.target),rows=+form.get('rows'),cols=+form.get('cols');
     const row=fn=>'| '+Array.from({length:cols},(_,i)=>fn(i)).join(' | ')+' |';
     const table=[row(i=>'제목 '+(i+1)),row(()=>'---'),...Array(rows).fill(row(()=>''))].join('\n');
-    const pos=main.selectionEnd, lead=pos?'\n\n':'';
+    const pos=main.selectionEnd, lead=(pos?'\n\n':'')+(form.get('width')==='auto'?autoLine+'\n':'');
     dialog.close();
     main.setRangeText(lead+table+'\n\n',pos,pos,'end');
     main.setSelectionRange(pos+lead.length+2,pos+lead.length+6);
     main.dispatchEvent(new Event('input',{bubbles:true}));main.focus();
+  };
+  // 커서가 놓인 표의 설정만 변경합니다.
+  const settings=make('dialog','table-dialog');
+  settings.innerHTML='<form method="dialog"><h3>표 설정</h3>'+widthMenu+'<p><label>셀 글자 정렬<select name="align"><option value="">기존 유지</option><option value=":---">왼쪽</option><option value=":---:">가운데</option><option value="---:">오른쪽</option></select></label></p><p>Enter 줄바꿈 · Tab 다음 칸</p><br><button class="button" type="button">취소</button> <button class="button dark">적용</button></form>';
+  document.body.append(settings);
+  settings.querySelector('button').onclick=()=>settings.close();
+  let target;
+  const config=button('표 설정',()=>{
+    const area=selected(),lines=area.value.split('\n');
+    const line=area.value.slice(0,area.selectionStart).split('\n').length-1;
+    const list=md.parse(area.value,{}).filter(t=>t.type==='table_open');
+    const token=list.find(t=>line>=t.map[0]&&line<t.map[1])||(list.length===1?list[0]:null);
+    if(!token){config.textContent='표 안을 먼저 클릭하세요';setTimeout(()=>config.textContent='표 설정',2400);return;}
+    const start=token.map[0],auto=lines[start-1]===autoLine;
+    target={area,start,lines,auto};
+    settings.querySelector('[name=width]').value=auto?'auto':'equal';
+    settings.querySelector('[name=align]').value='';
+    settings.showModal();
+  });
+  settings.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const {area,start,lines,auto}=target,form=new FormData(e.target);
+    const align=form.get('align'),next=form.get('width')==='auto';
+    const from=start-Number(auto);
+    const begin=lines.slice(0,from).reduce((n,line)=>n+line.length+1,0);
+    const old=lines.slice(from,start+2).join('\n');
+    const divider=lines[start+1];
+    const replacement=(next?autoLine+'\n':'')+lines[start]+'\n'+(align?divider.replace(/:?-+:?/g,align):divider);
+    settings.close();
+    if(old!==replacement){
+      area.setRangeText(replacement,begin,begin+old.length,'preserve');
+      const cursor=begin+(next?autoLine.length+1:0)+lines[start].search(/[^|\s]/);
+      area.setSelectionRange(Math.max(begin,cursor),Math.max(begin,cursor));
+      area.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    area.focus();
   };
   // 글자 위치를 원문에 대응시켜 서식이나 사진 주소가 저장 과정에서 바뀌지 않게 합니다.
   function attach(area){
@@ -106,6 +144,21 @@
           else {
             const end=value.indexOf('\n',pos);
             mark(el,pos,Math.min(end<0?value.length:end,pos+el.length));
+          }
+          return;
+        }
+        if(el.matches('br')&&el.closest('th,td')){
+          const match=/<br\s*\/?>/i.exec(value.slice(pos));
+          if(match){
+            pos+=match.index;
+            // 빈 줄도 편집 가능한 커서 위치를 갖도록 합니다.
+            if(!el.previousSibling||el.previousSibling.nodeName==='BR'){
+              const before=document.createTextNode('\u200b');el.before(before);mark(before,pos,pos);
+            }
+            pos+=match[0].length;
+            if(!el.nextSibling){
+              const after=document.createTextNode('\u200b');el.after(after);mark(after,pos,pos);
+            }
           }
           return;
         }
@@ -200,7 +253,7 @@
       const target=cells[cells.indexOf(cell)+(reverse?-1:1)];
       if(target){
         const p=points.find(x=>target.contains(x.node));
-        if(p){area.setSelectionRange(p.start,p.end);restore();}
+        if(p){const end=points.findLast(x=>target.contains(x.node));area.setSelectionRange(p.start,end.end);restore();}
       }else if(!reverse){
         const end=last.indexOf('\n',area.selectionEnd);
         if(end<0)change('\n\n',last.length,last.length);
@@ -237,7 +290,7 @@
     live.addEventListener('paste',e=>{
       e.preventDefault();sync();
       let text=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n');
-      if(cellOf()&&area.selectionStart===area.selectionEnd)text=text.replace(/\n/g,' ').replace(/\|/g,'\\|');
+      if(cellOf()&&cellOf().contains(getSelection().focusNode))text=text.replace(/\n/g,'<br>').replace(/\|/g,'\\|');
       if(text)change(text);
     });
     live.addEventListener('drop',e=>e.preventDefault());
@@ -256,7 +309,7 @@
       if(type==='historyUndo')return history(undo,redo);
       if(type==='historyRedo')return history(redo,undo);
       if(type==='insertParagraph'||type==='insertLineBreak'){
-        if(advance(false))return;
+        if(cell&&cell.contains(getSelection().focusNode))return change('<br>');
         return change('\n');
       }
       if(type.startsWith('delete')){
@@ -265,6 +318,8 @@
           if(cell){
             const block=points.filter(p=>cell.contains(p.node));
             if(back?a<=block[0]?.start:b>=block.at(-1)?.end)return;
+            const br=back?last.slice(0,a).match(/<br\s*\/?>$/i):last.slice(b).match(/^<br\s*\/?>/i);
+            if(br)return change('',back?a-br[0].length:a,back?b:b+br[0].length);
           }
           if(back)a-=Array.from(last.slice(0,a)).at(-1)?.length||0;
           else b+=Array.from(last.slice(b))[0]?.length||0;

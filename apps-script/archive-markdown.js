@@ -5,6 +5,41 @@ const archiveMarkdown = (() => {
     if (!md || md.__archiveMarkdownInstalled) return;
     md.__archiveMarkdownInstalled = true;
 
+    // 표 밖에서는 HTML을 계속 일반 텍스트로 처리합니다.
+    md.block.ruler.before('table','table_width',(state,start,end,silent)=>{
+      const line=state.src.slice(state.bMarks[start],state.eMarks[start]);
+      if(line!=='<!--table:auto-->'||start+2>=end)return false;
+      const divider=state.src.slice(state.bMarks[start+2],state.eMarks[start+2]);
+      if(!divider.includes('|')||!/^[|:\s-]+$/.test(divider))return false;
+      if(!silent)state.line=start+1;
+      return true;
+    },{alt:['paragraph']});
+    md.core.ruler.after('inline','archive_cells',state=>{
+      const lines=state.src.split('\n');
+      let inTable=false;
+      for(const token of state.tokens){
+        if(token.type==='table_open'){
+          inTable=true;
+          if(lines[token.map[0]-1]==='<!--table:auto-->')token.attrSet('class','auto-columns');
+        }
+        if(token.type==='table_close')inTable=false;
+        if(!inTable||token.type!=='inline')continue;
+        token.children=token.children.flatMap(child=>{
+          if(child.type!=='text'||!/<br\s*\/?>/i.test(child.content))return [child];
+          const output=[];
+          child.content.split(/<br\s*\/?>/i).forEach((part,i)=>{
+            if(i)output.push(new state.Token('archive_cell_break','br',0));
+            if(part)output.push(Object.assign(new state.Token('text','',0),{content:part,level:child.level}));
+          });
+          return output;
+        });
+      }
+    });
+    md.renderer.rules.archive_cell_break=()=>'<br>';
+    md.renderer.rules.table_open=(tokens,i,opts,env,self)=>
+      '<div class="table-frame">'+self.renderToken(tokens,i,opts);
+    md.renderer.rules.table_close=()=>'</table></div>\n';
+
     const alignments = ['left', 'center', 'right'];
 
     // -# 작은 글씨 및 문단 정렬
