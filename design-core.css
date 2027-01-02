@@ -95,6 +95,9 @@ dialog::backdrop { background: rgb(58 49 40 / .38); }
 .md :is(img,pre,table) { max-width: 100%; }
 .md img { height: auto; }
 .md pre, .md table { display: block; overflow: auto; }
+.md table { border-collapse: collapse; width: fit-content; }
+.md th { background: var(--ivory-deep); font-weight: 600; }
+.md :is(th,td) { min-width: 6em; overflow-wrap: anywhere; vertical-align: top; }
 .md pre, .md blockquote { padding: var(--space-2); background: var(--ivory-deep); margin-inline: 0; }
 .md blockquote { border-inline-start: 2px solid var(--gold-light); }
 .md :is(th,td) { padding: 8px; border: 1px solid var(--line); }
